@@ -1,0 +1,55 @@
+<Window x:Class="DesktopPet.Modules.DesktopPet.Achievement.Views.AchievementWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="🏆 我的成就"
+        Width="440"
+        Height="560"
+        WindowStartupLocation="CenterScreen">
+    <Grid Margin="16">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+        </Grid.RowDefinitions>
+
+        <TextBlock Grid.Row="0" FontSize="18" FontWeight="Bold"
+                   Text="{Binding ProgressText, StringFormat='🏆 我的成就 — {0}'}"
+                   Margin="0,0,0,12"/>
+
+        <ScrollViewer Grid.Row="1">
+            <ItemsControl ItemsSource="{Binding Achievements}">
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                        <Border BorderBrush="#33000000" BorderThickness="0,0,0,1" Padding="8,12">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="32"/>
+                                    <ColumnDefinition Width="*"/>
+                                </Grid.ColumnDefinitions>
+
+                                <TextBlock Grid.Column="0" Text="{Binding StatusIcon}"
+                                           FontSize="20" VerticalAlignment="Top"
+                                           Margin="0,2,8,0"/>
+
+                                <StackPanel Grid.Column="1">
+                                    <TextBlock Text="{Binding DisplayName}"
+                                               FontSize="14" FontWeight="SemiBold"/>
+                                    <TextBlock Text="{Binding DisplayDescription}"
+                                               FontSize="11" Foreground="#66000000"
+                                               TextWrapping="Wrap" Margin="0,2,0,4"/>
+                                    <TextBlock Text="{Binding UnlockedAtText}"
+                                               FontSize="11" Foreground="#9966CC00"/>
+                                    <TextBlock FontSize="11" Foreground="#66000000"
+                                               Margin="0,2,0,0">
+                                        <Run Text="{Binding Progress}"/>
+                                        <Run Text=" / "/>
+                                        <Run Text="{Binding Threshold}"/>
+                                    </TextBlock>
+                                </StackPanel>
+                            </Grid>
+                        </Border>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+        </ScrollViewer>
+    </Grid>
+</Window>
