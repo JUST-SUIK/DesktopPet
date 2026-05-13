@@ -16,7 +16,7 @@ public class DatabaseContext : DbContext
     public DbSet<Achievement> Achievements { get; set; } = null!;
     public DbSet<ChatHistory> ChatHistories { get; set; } = null!;
 
-    private readonly string _connectionString;
+    private readonly string? _connectionString;
 
     public DatabaseContext(string connectionString = "Data Source=DesktopPet.db")
     {
@@ -27,7 +27,8 @@ public class DatabaseContext : DbContext
 
     protected override void OnConfiguring(DbContextOptionsBuilder options)
     {
-        options.UseSqlite(_connectionString);
+        if (_connectionString != null)
+            options.UseSqlite(_connectionString);
     }
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
