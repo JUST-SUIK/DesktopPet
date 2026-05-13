@@ -1,0 +1,20 @@
+{
+  "achievements": [
+    { "id": "first_chat", "name": "初次对话", "description": "和桌宠第一次聊天", "category": "first", "hidden": false, "icon": "💬", "condition": { "type": "event_count", "event": "chat_sent", "threshold": 1 } },
+    { "id": "first_switch", "name": "换装达人", "description": "第一次切换桌宠角色", "category": "first", "hidden": false, "icon": "🎭", "condition": { "type": "event_count", "event": "character_switch", "threshold": 1 } },
+    { "id": "first_interaction", "name": "初次触摸", "description": "第一次点击桌宠", "category": "first", "hidden": false, "icon": "👆", "condition": { "type": "event_count", "event": "pet_click", "threshold": 1 } },
+    { "id": "work_50h", "name": "半个工作狂", "description": "累计工作 50 小时", "category": "milestone", "hidden": false, "icon": "💼", "condition": { "type": "cumulative", "event": "work_hours", "threshold": 50 } },
+    { "id": "work_100h", "name": "工作狂", "description": "累计工作 100 小时", "category": "milestone", "hidden": false, "icon": "🔥", "condition": { "type": "cumulative", "event": "work_hours", "threshold": 100 } },
+    { "id": "chat_100", "name": "话匣子", "description": "和桌宠对话 100 次", "category": "milestone", "hidden": false, "icon": "🗣️", "condition": { "type": "event_count", "event": "chat_sent", "threshold": 100 } },
+    { "id": "click_1000", "name": "点点点", "description": "点击桌宠 1000 次", "category": "milestone", "hidden": false, "icon": "🖱️", "condition": { "type": "event_count", "event": "pet_click", "threshold": 1000 } },
+    { "id": "drag_50", "name": "拖家带口", "description": "拖拽桌宠 50 次", "category": "interaction", "hidden": false, "icon": "✋", "condition": { "type": "event_count", "event": "pet_drag", "threshold": 50 } },
+    { "id": "chat_7d", "name": "每日一聊", "description": "连续 7 天和桌宠聊天", "category": "interaction", "hidden": false, "icon": "📅", "condition": { "type": "streak", "event": "chat_streak", "threshold": 7 } },
+    { "id": "first_break", "name": "初次休息", "description": "第一次响应休息提醒", "category": "health", "hidden": false, "icon": "🧘", "condition": { "type": "event_count", "event": "break_taken", "threshold": 1 } },
+    { "id": "health_3d", "name": "健康三日", "description": "连续 3 天响应健康提醒", "category": "health", "hidden": false, "icon": "💪", "condition": { "type": "streak", "event": "health_streak", "threshold": 3 } },
+    { "id": "health_7d", "name": "健康一周", "description": "连续 7 天响应健康提醒", "category": "health", "hidden": false, "icon": "🌟", "condition": { "type": "streak", "event": "health_streak", "threshold": 7 } },
+    { "id": "lunch_5", "name": "按时吃饭", "description": "累计 5 次按时午休", "category": "health", "hidden": false, "icon": "🍚", "condition": { "type": "event_count", "event": "lunch_taken", "threshold": 5 } },
+    { "id": "night_owl", "name": "夜猫子", "description": "凌晨还在使用电脑", "category": "hidden", "hidden": true, "icon": "🦉", "condition": { "type": "cumulative", "event": "night_hours", "threshold": 1 } },
+    { "id": "click_spam", "name": "连击王", "description": "1 分钟内疯狂点击桌宠 50 次", "category": "hidden", "hidden": true, "icon": "💥", "condition": { "type": "event_count", "event": "click_spam", "threshold": 1 } },
+    { "id": "overtime_king", "name": "加班皇帝", "description": "单日加班超过 5 小时", "category": "hidden", "hidden": true, "icon": "👑", "condition": { "type": "cumulative", "event": "overtime_hours", "threshold": 5 } }
+  ]
+}
