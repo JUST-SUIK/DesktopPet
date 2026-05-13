@@ -25,7 +25,7 @@ public class AchievementConfig
 
 public class UnlockResult
 {
-    public bool Unlocked { get; set; }
-    public double Progress { get; set; }
-    public double Threshold { get; set; }
+    public bool Unlocked { get; init; }
+    public double Progress { get; init; }
+    public double Threshold { get; init; }
 }
