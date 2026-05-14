@@ -1,0 +1,15 @@
+{
+  "mcpServers": {
+    "desktopt-pet-image-generator": {
+      "command": "node",
+      "args": ["E:\\DesktopPet_Project\\DesktopPet\\mcp-servers\\desktopt-pet-image-generator\\server.js"],
+      "env": {
+        "SD_WEBUI_URL": "http://127.0.0.1:7860",
+        "MIMO_API_KEY": "",
+        "MIMO_API_BASE": "https://api.deepseek.com/v1",
+        "IMAGE_GEN_API_KEY": "",
+        "IMAGE_GEN_API_BASE": "https://api.openai.com/v1"
+      }
+    }
+  }
+}

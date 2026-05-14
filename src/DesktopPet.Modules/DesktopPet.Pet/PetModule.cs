@@ -41,16 +41,21 @@ public class PetModule : IModule
         EmotionService = new EmotionService();
         InteractionService = new InteractionService(AnimationService, _aiService, _eventBus);
         CharacterManager = new CharacterManager(_config, AnimationService, InteractionService);
-        Renderer = new WpfShapeRenderer();
+
+        var configPath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "characters.json");
+        CharacterManager.LoadCharacters(configPath);
+
+        // Use GIF renderer for Ordis, WPF shapes for others
+        var charId = CharacterManager.CurrentCharacter?.Id ?? "cute_cat";
+        Renderer = string.Equals(charId, "ordis", StringComparison.OrdinalIgnoreCase)
+            ? new GifCharacterRenderer()
+            : new WpfShapeRenderer();
 
         GlitchService = new GlitchService(_eventBus);
 
         ViewModel = new PetViewModel(
             CharacterManager, AnimationService, EmotionService,
             InteractionService, Renderer, _eventBus);
-
-        var configPath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "characters.json");
-        CharacterManager.LoadCharacters(configPath);
 
         SubscribeMonitorEvents();
 

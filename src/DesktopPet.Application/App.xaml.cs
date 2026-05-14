@@ -1,3 +1,4 @@
+using System.Runtime.InteropServices;
 using System.Windows;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
@@ -25,6 +26,9 @@ namespace DesktopPet.App;
 
 public partial class App : System.Windows.Application
 {
+    [DllImport("kernel32.dll")]
+    private static extern bool AllocConsole();
+
     private ServiceProvider? _serviceProvider;
     private MonitorModule? _monitorModule;
     private PetModule? _petModule;
@@ -68,6 +72,10 @@ public partial class App : System.Windows.Application
 
     protected override void OnStartup(StartupEventArgs e)
     {
+        AllocConsole();
+        Console.WriteLine("=== DesktopPet 启动控制台 ===");
+        Console.WriteLine($"[{DateTime.Now:HH:mm:ss}] 开始初始化...");
+
         base.OnStartup(e);
 
         var services = new ServiceCollection();
@@ -159,6 +167,13 @@ public partial class App : System.Windows.Application
                 }
             };
 
+            // 全局 TTS：对所有未被跳过的对话自动语音播报
+            _petModule.InteractionService.DialogueRequested += (_, args) =>
+            {
+                if (!args.SkipTts && _voiceModule?.VoiceInteraction != null)
+                    _ = _voiceModule.VoiceInteraction.SpeakAsync(args.Text);
+            };
+
             // 语音状态 → ViewModel → UI（波形动画 + 气泡）
             var vm = _petModule.ViewModel;
             if (_voiceModule?.VoiceInteraction != null)
@@ -197,7 +212,7 @@ public partial class App : System.Windows.Application
 
                 // 1. 气泡显示
                 _petModule?.InteractionService?.ShowDialogue(
-                    args.Message, TimeSpan.FromSeconds(6));
+                    args.Message, TimeSpan.FromSeconds(6), skipTts: true);
 
                 // 2. 情绪变化
                 var emotion = args.Type switch
@@ -234,7 +249,7 @@ public partial class App : System.Windows.Application
 
                 // 2. 桌宠气泡
                 _petModule?.InteractionService?.ShowDialogue(
-                    $"🎉 解锁成就：{args.Achievement.Name}！", TimeSpan.FromSeconds(4));
+                    $"🎉 解锁成就：{args.Achievement.Name}！", TimeSpan.FromSeconds(4), skipTts: true);
 
                 // 3. 情绪变化
                 _petModule?.EmotionService?.SetEmotion(Shared.Enums.EmotionType.Happy);
@@ -257,7 +272,7 @@ public partial class App : System.Windows.Application
 
                 // 1. 气泡显示
                 _petModule?.InteractionService?.ShowDialogue(
-                    filled.Message, TimeSpan.FromSeconds(6));
+                    filled.Message, TimeSpan.FromSeconds(6), skipTts: true);
 
                 // 2. 情绪变化
                 _petModule?.EmotionService?.SetEmotion(

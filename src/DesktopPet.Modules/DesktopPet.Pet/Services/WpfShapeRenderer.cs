@@ -8,6 +8,7 @@ namespace DesktopPet.Modules.DesktopPet.Pet.Services;
 public class WpfShapeRenderer : ICharacterRenderer
 {
     private Canvas? _canvas;
+    private const double FPS = 20.0;
     public string Name => "WpfShape";
 
     // Character visual definitions
@@ -524,151 +525,197 @@ public class WpfShapeRenderer : ICharacterRenderer
 
     private void DrawCephalon(double cx, double cy, string emotion, int frameIndex, CharacterVisual v)
     {
-        var glowColor = (Color)ColorConverter.ConvertFromString(v.CephalonGlow);
-        var bodyColor = (Color)ColorConverter.ConvertFromString(v.BodyColor);
-        var eyeColor = (Color)ColorConverter.ConvertFromString(v.EyeOpen);
-        var mouthColor = (Color)ColorConverter.ConvertFromString(v.MouthHappy);
+        var glow = (Color)ColorConverter.ConvertFromString(v.CephalonGlow);
+        var bodyDark = Color.FromRgb(10, 22, 40);
+        var bodyMid = Color.FromRgb(26, 58, 92);
+        var bodyLight = Color.FromRgb(17, 39, 68);
+        var cyan = Color.FromRgb(0, 170, 255);
+        var cyanBright = Color.FromRgb(0, 255, 255);
+        var white = Color.FromRgb(224, 255, 255);
+        var crackColor = Color.FromArgb(200, 0, 255, 255);
 
-        // Body — hexahedron (six-sided polygon)
-        var bodyGeom = new PathGeometry();
-        var bodyFig = new PathFigure { StartPoint = new Point(cx, cy - 35) };
-        bodyFig.Segments.Add(new PolyLineSegment(new[]
-        {
-            new Point(cx + 30, cy - 20),
-            new Point(cx + 35, cy + 10),
-            new Point(cx, cy + 30),
-            new Point(cx - 35, cy + 10),
-            new Point(cx - 30, cy - 20),
-        }, true));
-        bodyGeom.Figures.Add(bodyFig);
+        var t = frameIndex;
+        var bounce = Math.Sin(t * 0.3) * 1.5;
+        var shiftY = bounce;
+        var shiftX = 0.0;
 
-        var body = new System.Windows.Shapes.Path
-        {
-            Data = bodyGeom,
-            Fill = new SolidColorBrush(bodyColor),
-            Stroke = new SolidColorBrush(glowColor),
-            StrokeThickness = 2
+        // === Isometric Cube Body ===
+        // Top face
+        DrawPolygon(cx, cy + shiftY, new[] {
+            new Point(0, -28), new Point(-30, -12), new Point(0, 4), new Point(30, -12)
+        }, new SolidColorBrush(bodyMid), new Pen(new SolidColorBrush(Color.FromRgb(30, 77, 122)), 1));
+
+        // Left face
+        DrawPolygon(cx, cy + shiftY, new[] {
+            new Point(-30, -12), new Point(0, 4), new Point(0, 38), new Point(-30, 22)
+        }, new SolidColorBrush(bodyDark), new Pen(new SolidColorBrush(Color.FromRgb(13, 40, 66)), 1));
+
+        // Right face
+        DrawPolygon(cx, cy + shiftY, new[] {
+            new Point(0, 4), new Point(30, -12), new Point(30, 22), new Point(0, 38)
+        }, new SolidColorBrush(bodyLight), new Pen(new SolidColorBrush(Color.FromRgb(13, 40, 66)), 1));
+
+        // === Energy Grid Lines ===
+        var gridPen = new Pen(new SolidColorBrush(Color.FromArgb(50, 0, 170, 255)), 0.5);
+        // Top face grid
+        DrawLine(cx - 15, cy - 20 + shiftY, cx - 15, cy - 4 + shiftY, gridPen);
+        DrawLine(cx, cy - 28 + shiftY, cx, cy + 4 + shiftY, gridPen);
+        DrawLine(cx + 15, cy - 20 + shiftY, cx + 15, cy - 4 + shiftY, gridPen);
+        // Left face grid
+        DrawLine(cx - 15, cy - 4 + shiftY, cx - 15, cy + 30 + shiftY, gridPen);
+        DrawLine(cx, cy + 4 + shiftY, cx, cy + 38 + shiftY, gridPen);
+        // Right face grid
+        DrawLine(cx + 15, cy - 4 + shiftY, cx + 15, cy + 30 + shiftY, gridPen);
+
+        // === Damage Crack (with glow) ===
+        var crackPen = new Pen(new SolidColorBrush(crackColor), 1.2);
+        var crackPoints = new[] {
+            new Point(cx - 6, cy - 14 + shiftY), new Point(cx - 3, cy - 10 + shiftY),
+            new Point(cx - 5, cy - 6 + shiftY), new Point(cx, cy - 4 + shiftY),
+            new Point(cx + 3, cy - 2 + shiftY)
         };
-        _canvas!.Children.Add(body);
-
-        // Inner body glow pulse
-        var pulseAlpha = (byte)(140 + Math.Sin(frameIndex * 0.08) * 40);
-        var innerGeom = new PathGeometry();
-        var innerFig = new PathFigure { StartPoint = new Point(cx, cy - 28) };
-        innerFig.Segments.Add(new PolyLineSegment(new[]
-        {
-            new Point(cx + 22, cy - 15),
-            new Point(cx + 26, cy + 8),
-            new Point(cx, cy + 22),
-            new Point(cx - 26, cy + 8),
-            new Point(cx - 22, cy - 15),
-        }, true));
-        innerGeom.Figures.Add(innerFig);
-
-        var innerBody = new System.Windows.Shapes.Path
-        {
-            Data = innerGeom,
-            Fill = new SolidColorBrush(Color.FromArgb(pulseAlpha, glowColor.R, glowColor.G, glowColor.B)),
-            StrokeThickness = 0
+        DrawPolyline(crackPoints, crackPen);
+        // Extended crack to left face
+        var crackPoints2 = new[] {
+            new Point(cx - 5, cy - 6 + shiftY), new Point(cx - 8, cy + 2 + shiftY),
+            new Point(cx - 6, cy + 14 + shiftY), new Point(cx - 10, cy + 24 + shiftY)
         };
-        _canvas.Children.Add(innerBody);
+        DrawPolyline(crackPoints2, crackPen);
 
-        // Crack line (Ordis's signature damage)
-        var crackColor = Color.FromArgb(180, 0, 191, 255);
-        var crackGeom = new PathGeometry();
-        var crackFig = new PathFigure { StartPoint = new Point(cx - 15, cy - 25) };
-        crackFig.Segments.Add(new PolyLineSegment(new[]
-        {
-            new Point(cx - 8, cy - 10),
-            new Point(cx + 5, cy - 18),
-            new Point(cx + 12, cy - 5),
-            new Point(cx + 8, cy + 8),
-            new Point(cx + 15, cy + 15),
-        }, false));
-        crackGeom.Figures.Add(crackFig);
+        // === Central Energy Core ===
+        var coreCx = cx;
+        var coreCy = cy - 10 + shiftY;
+        var corePulse = 1.0 + Math.Sin(t * 0.15) * 0.1;
 
-        var crack = new System.Windows.Shapes.Path
+        // Outer glow halo
+        var haloR = 14 * corePulse;
+        DrawEllipse(coreCx, coreCy, haloR, haloR, null,
+            new Pen(new SolidColorBrush(Color.FromArgb(40, 0, 170, 255)), 6));
+        DrawEllipse(coreCx, coreCy, haloR * 0.7, haloR * 0.7, null,
+            new Pen(new SolidColorBrush(Color.FromArgb(60, 0, 255, 255)), 3));
+
+        // Inner core layers
+        var innerR = 7 * corePulse;
+        DrawEllipse(coreCx, coreCy, innerR, innerR,
+            new SolidColorBrush(cyan), null);
+        DrawEllipse(coreCx, coreCy, innerR * 0.55, innerR * 0.55,
+            new SolidColorBrush(Color.FromArgb(240, 224, 255, 255)), null);
+        DrawEllipse(coreCx, coreCy, innerR * 0.25, innerR * 0.25,
+            new SolidColorBrush(white), null);
+
+        // Core ring
+        var ringR = innerR * 1.3;
+        DrawEllipse(coreCx, coreCy, ringR, ringR, null,
+            new Pen(new SolidColorBrush(Color.FromArgb(150, 0, 255, 255)), 0.8));
+
+        // === Energy Rays ===
+        var rayLen = innerR * 1.6;
+        var rayPen = new Pen(new SolidColorBrush(Color.FromArgb(80, 0, 255, 255)), 0.8);
+        DrawLine(coreCx, coreCy - innerR * 1.1, coreCx, coreCy - rayLen, rayPen);
+        DrawLine(coreCx, coreCy + innerR * 1.1, coreCx, coreCy + rayLen, rayPen);
+        DrawLine(coreCx - innerR * 1.1, coreCy, coreCx - rayLen, coreCy, rayPen);
+        DrawLine(coreCx + innerR * 1.1, coreCy, coreCx + rayLen, coreCy, rayPen);
+        // Diagonals
+        var diagPen = new Pen(new SolidColorBrush(Color.FromArgb(50, 0, 255, 255)), 0.5);
+        var dOff = innerR * 0.7;
+        var dLen = innerR * 1.1;
+        DrawLine(coreCx - dOff, coreCy - dOff, coreCx - dLen, coreCy - dLen, diagPen);
+        DrawLine(coreCx + dOff, coreCy - dOff, coreCx + dLen, coreCy - dLen, diagPen);
+        DrawLine(coreCx - dOff, coreCy + dOff, coreCx - dLen, coreCy + dLen, diagPen);
+        DrawLine(coreCx + dOff, coreCy + dOff, coreCx + dLen, coreCy + dLen, diagPen);
+
+        // === Orbiting Fragments (8 pieces, 3 orbits) ===
+        var fragColor = new SolidColorBrush(bodyMid);
+        var fragStroke = new Pen(new SolidColorBrush(cyan), 0.6);
+        var orbitDefs = new (double radius, double period, double phase, int count)[]
         {
-            Data = crackGeom,
-            Stroke = new SolidColorBrush(crackColor),
-            StrokeThickness = 1.5,
-            StrokeDashArray = new DoubleCollection { 3, 2 }
+            (40, 3.0, 0.0, 3),
+            (52, 6.0, 0.5, 3),
+            (62, 6.0, 1.0, 2),
         };
-        _canvas.Children.Add(crack);
-
-        // Eyes — glowing dots
-        var leftEye = new Ellipse { Width = 8, Height = 8, Fill = new SolidColorBrush(eyeColor) };
-        Canvas.SetLeft(leftEye, cx - 14);
-        Canvas.SetTop(leftEye, cy - 6);
-        _canvas.Children.Add(leftEye);
-
-        var rightEye = new Ellipse { Width = 8, Height = 8, Fill = new SolidColorBrush(eyeColor) };
-        Canvas.SetLeft(rightEye, cx + 6);
-        Canvas.SetTop(rightEye, cy - 6);
-        _canvas.Children.Add(rightEye);
-
-        // Mouth
-        switch (emotion)
+        foreach (var (radius, period, phase, count) in orbitDefs)
         {
-            case "happy":
-                var happyMouth = new System.Windows.Shapes.Path
-                {
-                    Data = new PathGeometry
-                    {
-                        Figures = { new PathFigure(
-                            new Point(cx - 5, cy + 10),
-                            new[] { new QuadraticBezierSegment(new Point(cx, cy + 16), new Point(cx + 5, cy + 10), true) },
-                            false) }
-                    },
-                    Stroke = new SolidColorBrush(mouthColor),
-                    StrokeThickness = 1.5
-                };
-                _canvas.Children.Add(happyMouth);
-                break;
-            case "angry":
-                var angryMouth = new System.Windows.Shapes.Path
-                {
-                    Data = new PathGeometry
-                    {
-                        Figures = { new PathFigure(
-                            new Point(cx - 5, cy + 14),
-                            new[] { new QuadraticBezierSegment(new Point(cx, cy + 8), new Point(cx + 5, cy + 14), true) },
-                            false) }
-                    },
-                    Stroke = new SolidColorBrush(mouthColor),
-                    StrokeThickness = 1.5
-                };
-                _canvas.Children.Add(angryMouth);
-                break;
-            default:
-                var neutralMouth = new Line
-                {
-                    X1 = cx - 5, Y1 = cy + 12, X2 = cx + 5, Y2 = cy + 12,
-                    Stroke = new SolidColorBrush(mouthColor), StrokeThickness = 1.5
-                };
-                _canvas.Children.Add(neutralMouth);
-                break;
-        }
-
-        // Radio-wave ripple when not sleeping
-        if (emotion != "sleeping" && frameIndex % 40 < 20)
-        {
-            for (int i = 0; i < 3; i++)
+            for (int i = 0; i < count; i++)
             {
-                var rippleSize = 35 + i * 12 + Math.Sin(frameIndex * 0.3 + i) * 4;
-                var rippleAlpha = (byte)(60 - i * 15);
-                var ripple = new Ellipse
-                {
-                    Width = rippleSize,
-                    Height = rippleSize * 0.4,
-                    Stroke = new SolidColorBrush(Color.FromArgb(rippleAlpha, glowColor.R, glowColor.G, glowColor.B)),
-                    StrokeThickness = 1
-                };
-                Canvas.SetLeft(ripple, cx - rippleSize / 2);
-                Canvas.SetTop(ripple, cy + 25 + i * 5);
-                _canvas.Children.Add(ripple);
+                var angle = 2 * Math.PI * t / (period * FPS) + phase + i * 2 * Math.PI / count;
+                var fx = coreCx + radius * Math.Cos(angle);
+                var fy = coreCy + radius * Math.Sin(angle) * 0.7;
+                var size = 3 + (count - i) * 1.5;
+                DrawEllipse(fx, fy, size, size * 0.7, fragColor, fragStroke);
             }
         }
+
+        // === Floating large fragments (2 pieces, vertical bounce) ===
+        var float1X = cx + 42;
+        var float1Y = cy - 10 + Math.Sin(t * 0.42) * 3 + shiftY;
+        DrawPolygon(cx, cy + shiftY, new[] {
+            new Point(float1X - cx - 6, float1Y - cy - shiftY - 4),
+            new Point(float1X - cx + 4, float1Y - cy - shiftY - 6),
+            new Point(float1X - cx + 6, float1Y - cy - shiftY + 2),
+            new Point(float1X - cx - 3, float1Y - cy - shiftY + 4),
+        }, new SolidColorBrush(bodyMid), fragStroke);
+
+        var float2X = cx - 45;
+        var float2Y = cy - 18 + Math.Sin(t * 0.33) * 2.5 + shiftY;
+        DrawPolygon(cx, cy + shiftY, new[] {
+            new Point(float2X - cx - 4, float2Y - cy - shiftY - 3),
+            new Point(float2X - cx + 3, float2Y - cy - shiftY - 5),
+            new Point(float2X - cx + 5, float2Y - cy - shiftY + 4),
+            new Point(float2X - cx - 2, float2Y - cy - shiftY + 2),
+        }, new SolidColorBrush(bodyLight), fragStroke);
+
+        // === Energy particles (3, opacity pulse) ===
+        var pMask = (byte)(100 + Math.Sin(t * 0.5) * 60);
+        var p1 = new Ellipse { Width = 3, Height = 3, Fill = new SolidColorBrush(Color.FromArgb(pMask, 0, 255, 255)) };
+        Canvas.SetLeft(p1, cx + 50); Canvas.SetTop(p1, cy - 20 + shiftY);
+        _canvas!.Children.Add(p1);
+        var p2 = new Ellipse { Width = 2, Height = 2, Fill = new SolidColorBrush(Color.FromArgb((byte)(255 - pMask), 0, 200, 255)) };
+        Canvas.SetLeft(p2, cx - 52); Canvas.SetTop(p2, cy + 10 + shiftY);
+        _canvas.Children.Add(p2);
+
+        // === Ambient background glow ===
+        var ambientR = 48 + Math.Sin(t * 0.1) * 3;
+        DrawEllipse(coreCx, coreCy, ambientR, ambientR * 0.9, null,
+            new Pen(new SolidColorBrush(Color.FromArgb(20, 0, 170, 255)), ambientR * 0.5));
+    }
+
+    // --- Helper draw methods for Cephalon ---
+    private void DrawPolygon(double cx, double cy, Point[] relativePoints, Brush? fill, Pen? stroke)
+    {
+        var pts = new PointCollection(relativePoints.Select(p => new Point(cx + p.X, cy + p.Y)));
+        var poly = new Polygon { Points = pts, Fill = fill, Stroke = stroke?.Brush, StrokeThickness = stroke?.Thickness ?? 0 };
+        _canvas!.Children.Add(poly);
+    }
+
+    private void DrawLine(double x1, double y1, double x2, double y2, Pen pen)
+    {
+        var line = new Line { X1 = x1, Y1 = y1, X2 = x2, Y2 = y2, Stroke = pen.Brush, StrokeThickness = pen.Thickness };
+        _canvas!.Children.Add(line);
+    }
+
+    private void DrawPolyline(Point[] points, Pen pen)
+    {
+        var geom = new PathGeometry();
+        var fig = new PathFigure { StartPoint = points[0] };
+        for (int i = 1; i < points.Length; i++)
+            fig.Segments.Add(new LineSegment(points[i], true));
+        geom.Figures.Add(fig);
+        var path = new System.Windows.Shapes.Path { Data = geom, Stroke = pen.Brush, StrokeThickness = pen.Thickness };
+        _canvas!.Children.Add(path);
+    }
+
+    private void DrawEllipse(double cx, double cy, double rx, double ry, Brush? fill, Pen? stroke)
+    {
+        var el = new Ellipse
+        {
+            Width = rx * 2, Height = ry * 2,
+            Fill = fill,
+            Stroke = stroke?.Brush,
+            StrokeThickness = stroke?.Thickness ?? 0
+        };
+        Canvas.SetLeft(el, cx - rx);
+        Canvas.SetTop(el, cy - ry);
+        _canvas!.Children.Add(el);
     }
 
     private class CharacterVisual

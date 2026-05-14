@@ -81,3 +81,11 @@ public record HealthActionEvent(string Action) : IEvent  // "break_taken"|"eye_r
 {
     public DateTime Timestamp => DateTime.Now;
 }
+
+/// <summary>
+/// 角色切换事件
+/// </summary>
+public record CharacterSwitchEvent(string CharacterId) : IEvent
+{
+    public DateTime Timestamp => DateTime.Now;
+}

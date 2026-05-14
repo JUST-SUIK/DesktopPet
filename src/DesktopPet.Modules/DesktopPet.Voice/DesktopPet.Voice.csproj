@@ -1,0 +1,33 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+    <PropertyGroup>
+        <TargetFramework>net8.0-windows</TargetFramework>
+        <UseWPF>true</UseWPF>
+        <ImplicitUsings>enable</ImplicitUsings>
+        <Nullable>enable</Nullable>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <PackageReference Include="NAudio" Version="2.3.0" />
+        <PackageReference Include="System.Speech" Version="8.0.0" />
+        <PackageReference Include="Whisper.net" Version="1.9.0" />
+        <PackageReference Include="Whisper.net.Runtime" Version="1.9.0" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <ProjectReference Include="..\..\DesktopPet.Core\DesktopPet.Core.csproj" />
+        <ProjectReference Include="..\..\DesktopPet.Shared\DesktopPet.Shared.csproj" />
+        <ProjectReference Include="..\DesktopPet.AI\DesktopPet.AI.csproj" />
+        <ProjectReference Include="..\DesktopPet.Pet\DesktopPet.Pet.csproj" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <None Update="Models\whisper\**\*">
+            <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+        </None>
+        <None Update="Native\**\*">
+            <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+        </None>
+    </ItemGroup>
+
+</Project>

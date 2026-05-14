@@ -1,0 +1,12 @@
+{
+  "enableAllProjectMcpServers": true,
+  "enabledMcpjsonServers": [
+    "playwright",
+    "desktopt-pet-image-generator"
+  ],
+  "permissions": {
+    "allow": [
+      "Bash(dotnet build *)"
+    ]
+  }
+}

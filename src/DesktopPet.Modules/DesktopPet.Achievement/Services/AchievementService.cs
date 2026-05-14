@@ -84,6 +84,7 @@ public class AchievementService
         _eventBus.Subscribe<ChatSentEvent>(e => OnEvent(e, "chat_sent"));
         _eventBus.Subscribe<PetInteractionEvent>(e => OnEvent(e, $"pet_{e.Type}"));
         _eventBus.Subscribe<HealthActionEvent>(e => OnEvent(e, e.Action));
+        _eventBus.Subscribe<CharacterSwitchEvent>(e => OnEvent(e, "character_switch"));
     }
 
     private async void OnEvent(IEvent evt, string eventName)

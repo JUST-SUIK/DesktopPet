@@ -3,6 +3,7 @@ using System.Runtime.CompilerServices;
 using DesktopPet.Modules.DesktopPet.Pet.Models;
 using DesktopPet.Modules.DesktopPet.Pet.Services;
 using DesktopPet.Shared.Enums;
+using DesktopPet.Shared.Interfaces;
 
 namespace DesktopPet.Modules.DesktopPet.Pet.ViewModels;
 
@@ -13,6 +14,7 @@ public class PetViewModel : INotifyPropertyChanged
     private readonly IEmotionService _emotionService;
     private readonly IInteractionService _interactionService;
     private readonly ICharacterRenderer _renderer;
+    private readonly IEventBus? _eventBus;
 
     private string _currentSpritePath = string.Empty;
     private string _dialogueText = string.Empty;
@@ -26,13 +28,15 @@ public class PetViewModel : INotifyPropertyChanged
         IAnimationService animationService,
         IEmotionService emotionService,
         IInteractionService interactionService,
-        ICharacterRenderer renderer)
+        ICharacterRenderer renderer,
+        IEventBus? eventBus = null)
     {
         _characterManager = characterManager;
         _animationService = animationService;
         _emotionService = emotionService;
         _interactionService = interactionService;
         _renderer = renderer;
+        _eventBus = eventBus;
 
         _animationService.FrameChanged += OnFrameChanged;
         _interactionService.DialogueRequested += OnDialogueRequested;
@@ -98,6 +102,7 @@ public class PetViewModel : INotifyPropertyChanged
     public void SwitchCharacter(string characterId)
     {
         _characterManager.SwitchCharacter(characterId);
+        _eventBus?.Publish(new Shared.Models.CharacterSwitchEvent(characterId));
         OnPropertyChanged(nameof(CurrentCharacter));
     }
 

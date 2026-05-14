@@ -44,26 +44,40 @@ public class MiMoTtsService : IMiMoTtsService, IDisposable
 
         try
         {
+            Console.WriteLine($"[MiMoTts] Synthesizing: textLen={text.Length}, url={_baseUrl}/chat/completions, keyLen={_apiKey.Length}");
+
             var json = JsonSerializer.Serialize(requestBody);
             var content = new StringContent(json, Encoding.UTF8, "application/json");
 
             var response = await _httpClient.PostAsync(
                 $"{_baseUrl}/chat/completions", content);
 
-            response.EnsureSuccessStatusCode();
+            if (!response.IsSuccessStatusCode)
+            {
+                var errorBody = await response.Content.ReadAsStringAsync();
+                Console.WriteLine($"[MiMoTts] API error HTTP {(int)response.StatusCode}: {errorBody}");
+                return null;
+            }
 
             var responseJson = await response.Content.ReadAsStringAsync();
             var result = JsonSerializer.Deserialize<MiMoTtsResponse>(responseJson);
 
             var firstChoice = result?.Choices?.FirstOrDefault();
             if (firstChoice?.Message?.Audio?.Data == null)
+            {
+                Console.WriteLine("[MiMoTts] No audio data in response");
                 return null;
+            }
 
-            return Convert.FromBase64String(firstChoice.Message.Audio.Data);
+            var audioBytes = Convert.FromBase64String(firstChoice.Message.Audio.Data);
+            Console.WriteLine($"[MiMoTts] OK: {audioBytes.Length} WAV bytes");
+            return audioBytes;
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"[MiMoTts] Synthesis failed: {ex.Message}");
+            Console.WriteLine($"[MiMoTts] Failed: {ex.GetType().Name}: {ex.Message}");
+            if (ex.InnerException != null)
+                Console.WriteLine($"[MiMoTts] Inner: {ex.InnerException.Message}");
             return null;
         }
     }

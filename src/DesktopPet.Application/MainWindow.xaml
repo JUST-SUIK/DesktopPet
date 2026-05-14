@@ -1,0 +1,94 @@
+<Window x:Class="DesktopPet.App.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="DesktopPet"
+        Height="600" Width="800"
+        WindowStyle="None"
+        AllowsTransparency="True"
+        Background="Transparent"
+        Topmost="True"
+        ShowInTaskbar="False">
+
+    <Grid>
+        <!-- 桌宠区域 -->
+        <Canvas x:Name="PetCanvas"
+                HorizontalAlignment="Left"
+                VerticalAlignment="Bottom"
+                Width="200" Height="200"
+                MouseLeftButtonDown="PetCanvas_MouseLeftButtonDown"
+                MouseLeftButtonUp="PetCanvas_MouseLeftButtonUp"
+                MouseMove="PetCanvas_MouseMove">
+
+            <!-- 桌宠占位符（后续替换为实际动画） -->
+            <Ellipse Width="80" Height="80"
+                     Fill="LightBlue"
+                     Stroke="DarkBlue"
+                     StrokeThickness="2"
+                     Canvas.Left="60" Canvas.Top="60">
+                <Ellipse.Effect>
+                    <DropShadowEffect BlurRadius="10" ShadowDepth="3" Opacity="0.3"/>
+                </Ellipse.Effect>
+            </Ellipse>
+
+            <!-- 眼睛 -->
+            <Ellipse Width="15" Height="15"
+                     Fill="White"
+                     Stroke="DarkBlue"
+                     StrokeThickness="1"
+                     Canvas.Left="85" Canvas.Top="85"/>
+            <Ellipse Width="15" Height="15"
+                     Fill="White"
+                     Stroke="DarkBlue"
+                     StrokeThickness="1"
+                     Canvas.Left="105" Canvas.Top="85"/>
+
+            <!-- 瞳孔 -->
+            <Ellipse Width="7" Height="7"
+                     Fill="DarkBlue"
+                     Canvas.Left="89" Canvas.Top="89"/>
+            <Ellipse Width="7" Height="7"
+                     Fill="DarkBlue"
+                     Canvas.Left="109" Canvas.Top="89"/>
+        </Canvas>
+
+        <!-- 对话气泡 -->
+        <Border x:Name="ChatBubble"
+                Visibility="Collapsed"
+                CornerRadius="10"
+                Background="White"
+                Padding="10"
+                MaxWidth="300"
+                HorizontalAlignment="Left"
+                VerticalAlignment="Bottom"
+                Margin="220,0,0,200">
+            <Border.Effect>
+                <DropShadowEffect BlurRadius="10" ShadowDepth="3" Opacity="0.3"/>
+            </Border.Effect>
+            <TextBlock x:Name="ChatText"
+                       TextWrapping="Wrap"
+                       FontSize="14"/>
+        </Border>
+
+        <!-- 输入框 -->
+        <Grid x:Name="InputArea"
+              Visibility="Collapsed"
+              VerticalAlignment="Bottom"
+              HorizontalAlignment="Left"
+              Margin="220,0,0,150">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="Auto"/>
+            </Grid.ColumnDefinitions>
+            <TextBox x:Name="InputBox"
+                     Grid.Column="0"
+                     Padding="5"
+                     FontSize="14"
+                     KeyDown="InputBox_KeyDown"/>
+            <Button Content="发送"
+                    Grid.Column="1"
+                    Margin="5,0,0,0"
+                    Padding="10,5"
+                    Click="Send_Click"/>
+        </Grid>
+    </Grid>
+</Window>

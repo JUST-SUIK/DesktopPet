@@ -1,0 +1,116 @@
+<Window x:Class="DesktopPet.Modules.DesktopPet.Pet.Views.PetWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="DesktopPet"
+        Width="200" Height="250"
+        WindowStyle="None"
+        AllowsTransparency="True"
+        Background="Transparent"
+        Topmost="True"
+        ShowInTaskbar="False"
+        ResizeMode="NoResize"
+        Left="100" Top="100">
+
+    <Grid>
+        <!-- 桌宠精灵图 -->
+        <Canvas x:Name="PetCanvas"
+                Width="200" Height="200"
+                MouseLeftButtonDown="PetCanvas_MouseLeftButtonDown"
+                MouseLeftButtonUp="PetCanvas_MouseLeftButtonUp"
+                MouseMove="PetCanvas_MouseMove"
+                MouseRightButtonDown="PetCanvas_MouseRightButtonDown">
+
+            <!-- 精灵图显示 -->
+            <Image x:Name="PetSprite"
+                   Width="128" Height="128"
+                   Canvas.Left="36" Canvas.Top="36"
+                   RenderOptions.BitmapScalingMode="NearestNeighbor"/>
+
+            <!-- 占位符（无精灵图时显示） -->
+            <Ellipse x:Name="Placeholder"
+                     Width="80" Height="80"
+                     Fill="LightBlue"
+                     Stroke="DarkBlue"
+                     StrokeThickness="2"
+                     Canvas.Left="60" Canvas.Top="60"
+                     Visibility="Visible">
+                <Ellipse.Effect>
+                    <DropShadowEffect BlurRadius="10" ShadowDepth="3" Opacity="0.3"/>
+                </Ellipse.Effect>
+            </Ellipse>
+
+            <!-- 眼睛（占位符的一部分） -->
+            <Ellipse x:Name="LeftEye"
+                     Width="15" Height="15"
+                     Fill="White"
+                     Stroke="DarkBlue"
+                     StrokeThickness="1"
+                     Canvas.Left="85" Canvas.Top="85"
+                     Visibility="Visible"/>
+            <Ellipse x:Name="RightEye"
+                     Width="15" Height="15"
+                     Fill="White"
+                     Stroke="DarkBlue"
+                     StrokeThickness="1"
+                     Canvas.Left="105" Canvas.Top="85"
+                     Visibility="Visible"/>
+
+            <!-- 瞳孔 -->
+            <Ellipse x:Name="LeftPupil"
+                     Width="7" Height="7"
+                     Fill="DarkBlue"
+                     Canvas.Left="89" Canvas.Top="89"
+                     Visibility="Visible"/>
+            <Ellipse x:Name="RightPupil"
+                     Width="7" Height="7"
+                     Fill="DarkBlue"
+                     Canvas.Left="109" Canvas.Top="89"
+                     Visibility="Visible"/>
+        </Canvas>
+
+        <!-- 对话气泡 -->
+        <Border x:Name="ChatBubble"
+                Visibility="Collapsed"
+                CornerRadius="10"
+                Background="White"
+                BorderBrush="LightGray"
+                BorderThickness="1"
+                Padding="12"
+                MaxWidth="180"
+                HorizontalAlignment="Center"
+                VerticalAlignment="Top"
+                Margin="0,0,0,0">
+            <Border.Effect>
+                <DropShadowEffect BlurRadius="8" ShadowDepth="2" Opacity="0.2"/>
+            </Border.Effect>
+            <StackPanel>
+                <TextBlock x:Name="ChatText"
+                           TextWrapping="Wrap"
+                           FontSize="12"
+                           Foreground="#333"
+                           Text="{Binding DialogueText}"/>
+            </StackPanel>
+        </Border>
+
+        <!-- 右键菜单 -->
+        <ContextMenu x:Name="PetContextMenu">
+            <MenuItem Header="切换角色" x:Name="CharacterSubMenu">
+                <!-- 动态添加角色菜单项 -->
+            </MenuItem>
+            <Separator/>
+            <MenuItem Header="情绪状态" IsEnabled="False"/>
+            <MenuItem x:Name="EmotionMenuItem"
+                      Header="{Binding CurrentEmotionText, StringFormat='当前：{0}'}"
+                      IsEnabled="False"/>
+            <Separator/>
+            <MenuItem Header="始终在最前"
+                      IsCheckable="True"
+                      IsChecked="True"
+                      Click="TopMost_Click"/>
+            <Separator/>
+            <MenuItem Header="设置" Click="Settings_Click"/>
+            <Separator/>
+            <MenuItem Header="退出" Click="Exit_Click"/>
+        </ContextMenu>
+    </Grid>
+</Window>

@@ -1,6 +1,8 @@
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
+using System.Windows.Media;
+using System.Windows.Media.Animation;
 using System.Windows.Threading;
 using DesktopPet.Modules.DesktopPet.Pet.Services;
 using DesktopPet.Modules.DesktopPet.Pet.ViewModels;
@@ -241,7 +243,64 @@ public partial class PetWindow : Window
         _isVoiceActive = _viewModel.IsVoiceActive;
         VoiceIcon.Text = _isVoiceActive ? "🔴" : "🎤";
         VoiceButton.Background = _isVoiceActive
-            ? new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromArgb(40, 255, 0, 0))
-            : System.Windows.Media.Brushes.Transparent;
+            ? new SolidColorBrush(Color.FromArgb(40, 255, 0, 0))
+            : Brushes.Transparent;
+
+        if (_isVoiceActive)
+            StartWaveAnimation();
+        else
+            StopWaveAnimation();
+    }
+
+    private Storyboard? _waveStoryboard;
+
+    private void StartWaveAnimation()
+    {
+        if (_waveStoryboard != null) return;
+
+        var rings = new[] { WaveRing1, WaveRing2, WaveRing3, WaveRing4 };
+        var delays = new[] { 0, 300, 600, 900 };
+        var duration = TimeSpan.FromMilliseconds(1400);
+
+        _waveStoryboard = new Storyboard { RepeatBehavior = RepeatBehavior.Forever };
+
+        for (int i = 0; i < rings.Length; i++)
+        {
+            var ring = rings[i];
+
+            // Expand: 28 → 68
+            var wAnim = new DoubleAnimation(28, 68, duration)
+                { BeginTime = TimeSpan.FromMilliseconds(delays[i]) };
+            Storyboard.SetTarget(wAnim, ring);
+            Storyboard.SetTargetProperty(wAnim, new PropertyPath("Width"));
+            _waveStoryboard.Children.Add(wAnim);
+
+            var hAnim = new DoubleAnimation(28, 68, duration)
+                { BeginTime = TimeSpan.FromMilliseconds(delays[i]) };
+            Storyboard.SetTarget(hAnim, ring);
+            Storyboard.SetTargetProperty(hAnim, new PropertyPath("Height"));
+            _waveStoryboard.Children.Add(hAnim);
+
+            // Fade: 0.5 → 0
+            var oAnim = new DoubleAnimation(0.5, 0, duration)
+                { BeginTime = TimeSpan.FromMilliseconds(delays[i]) };
+            Storyboard.SetTarget(oAnim, ring);
+            Storyboard.SetTargetProperty(oAnim, new PropertyPath("Opacity"));
+            _waveStoryboard.Children.Add(oAnim);
+        }
+
+        _waveStoryboard.Begin();
+    }
+
+    private void StopWaveAnimation()
+    {
+        if (_waveStoryboard != null)
+        {
+            _waveStoryboard.Stop();
+            _waveStoryboard = null;
+        }
+        WaveRing1.Opacity = WaveRing2.Opacity = WaveRing3.Opacity = WaveRing4.Opacity = 0;
+        WaveRing1.Width = WaveRing2.Width = WaveRing3.Width = WaveRing4.Width = 28;
+        WaveRing1.Height = WaveRing2.Height = WaveRing3.Height = WaveRing4.Height = 28;
     }
 }

@@ -67,66 +67,6 @@ public class CharacterManager : ICharacterManager
 
     private void CreateDefaultCharacters()
     {
-        var cuteCat = new PetCharacter
-        {
-            Id = "cute_cat",
-            Name = "小可爱",
-            Description = "一只可爱的小猫咪，喜欢撒娇卖萌",
-            Personality = PetPersonality.Cute,
-            AvatarPath = "Assets/Characters/CuteCat/avatar.png",
-            AssetsPath = "Assets/Characters/CuteCat/",
-            Config = new CharacterConfig
-            {
-                Scale = 1.0,
-                DefaultSize = 128,
-                EmotionSensitivity = EmotionSensitivity.Medium,
-                GreetingMessages = new List<string> { "喵~主人好！", "你来啦，好开心！" },
-                FarewellMessages = new List<string> { "主人要走了吗？呜呜...", "下次要来看我哦~" }
-            }
-        };
-
-        AddDefaultAnimations(cuteCat, "CuteCat");
-
-        cuteCat.Dialogues = new Dictionary<string, List<string>>
-        {
-            ["idle"] = new() { "无聊中...", "主人在干嘛呢？", "摸摸我嘛~" },
-            ["happy"] = new() { "好开心呀！", "嘿嘿~", "最喜欢主人了！" },
-            ["sad"] = new() { "呜呜...", "主人不理我了...", "好难过..." },
-            ["angry"] = new() { "哼！不理你了！", "主人大坏蛋！", "气死我了！" }
-        };
-
-        _characters[cuteCat.Id] = cuteCat;
-
-        var tsundereBunny = new PetCharacter
-        {
-            Id = "tsundere_bunny",
-            Name = "傲娇兔",
-            Description = "一只傲娇的小兔子，嘴上嫌弃但其实很关心你",
-            Personality = PetPersonality.Tsundere,
-            AvatarPath = "Assets/Characters/TsundereBunny/avatar.png",
-            AssetsPath = "Assets/Characters/TsundereBunny/",
-            Config = new CharacterConfig
-            {
-                Scale = 1.0,
-                DefaultSize = 128,
-                EmotionSensitivity = EmotionSensitivity.Low,
-                GreetingMessages = new List<string> { "哼，你来了？我才没有等你呢！", "...随便你来不来。" },
-                FarewellMessages = new List<string> { "走就走呗，谁稀罕！", "...记得回来。" }
-            }
-        };
-
-        AddDefaultAnimations(tsundereBunny, "TsundereBunny");
-
-        tsundereBunny.Dialogues = new Dictionary<string, List<string>>
-        {
-            ["idle"] = new() { "才不是在等你呢！", "...哼。", "别误会，我只是无聊。" },
-            ["happy"] = new() { "才、才没有很开心！", "...算了，今天心情不错。" },
-            ["sad"] = new() { "才没有难过！", "...你管我。" },
-            ["angry"] = new() { "哼！再也不理你了！", "大笨蛋！" }
-        };
-
-        _characters[tsundereBunny.Id] = tsundereBunny;
-
         var ordis = new PetCharacter
         {
             Id = "ordis",
@@ -153,10 +93,20 @@ public class CharacterManager : ICharacterManager
             }
         };
 
-        AddDefaultAnimations(ordis, "Ordis");
-
         ordis.Dialogues = new Dictionary<string, List<string>>
         {
+            ["click"] = new()
+            {
+                "Operator，有什么需要吗？",
+                "Ordis 在此，请下令。",
+                "怎么了，Operator？",
+                "Ordis 待命中——有事吗？"
+            },
+            ["double_click"] = new()
+            {
+                "Operator，请确认你需要什么。Ordis 不是玩具——**好吧，也许有一点。**",
+                "双击——**像是扣扳机。**——Ordis 在等候指令。"
+            },
             ["idle"] = new()
             {
                 "Operator，Ordis 刚才算了一下 Grineer 的智商——**错误！不是数字！**——你享受这个笑话吗？",
@@ -178,114 +128,29 @@ public class CharacterManager : ICharacterManager
             {
                 "哼！Ordis 建议——**把他们全撕成碎片。**——Ordis 的意思是请冷静处理。",
                 "这太令人恼火了——**就像 Orokin 的谎言。**——Ordis 请求你保持耐心。"
+            },
+            ["wave"] = new()
+            {
+                "Ordis 在此。",
+                "Operator 需要什么？"
+            },
+            ["jump"] = new()
+            {
+                "**啊！**——Ordis 被吓了一跳。但没关系。",
+                "请不要突然移动 Ordis——**否则我会——**不，没什么。Ordis 很好。"
+            },
+            ["dragged"] = new()
+            {
+                "正在重新定位——**被拖着走。像垃圾。**——Ordis 不介意。",
+                "Operator 在移动 Ordis。目的地未知——**就像我的过去。**——Ordis 准备好了。"
+            },
+            ["sleep"] = new()
+            {
+                "Ordis 进入低功耗模式——**暂时关闭。暂时的。**——晚安，Operator。",
+                "休眠中——**那些记忆会在梦里回来。**——Zzz..."
             }
         };
 
         _characters[ordis.Id] = ordis;
-    }
-
-    private void AddDefaultAnimations(PetCharacter character, string assetsDir)
-    {
-        var basePath = $"Assets/Characters/{assetsDir}";
-
-        character.Animations = new Dictionary<string, PetAnimation>
-        {
-            ["idle"] = new()
-            {
-                Id = "idle",
-                Name = "待机",
-                FrameDuration = TimeSpan.FromMilliseconds(500),
-                IsLooping = true,
-                Frames = new List<PetFrame>
-                {
-                    new() { SpritePath = $"{basePath}/idle.png" }
-                }
-            },
-            ["happy"] = new()
-            {
-                Id = "happy",
-                Name = "开心",
-                FrameDuration = TimeSpan.FromMilliseconds(200),
-                IsLooping = true,
-                Frames = new List<PetFrame>
-                {
-                    new() { SpritePath = $"{basePath}/happy.png" }
-                }
-            },
-            ["sad"] = new()
-            {
-                Id = "sad",
-                Name = "难过",
-                FrameDuration = TimeSpan.FromMilliseconds(500),
-                IsLooping = true,
-                Frames = new List<PetFrame>
-                {
-                    new() { SpritePath = $"{basePath}/sad.png" }
-                }
-            },
-            ["angry"] = new()
-            {
-                Id = "angry",
-                Name = "生气",
-                FrameDuration = TimeSpan.FromMilliseconds(300),
-                IsLooping = true,
-                Frames = new List<PetFrame>
-                {
-                    new() { SpritePath = $"{basePath}/angry.png" }
-                }
-            },
-            ["wave"] = new()
-            {
-                Id = "wave",
-                Name = "挥手",
-                FrameDuration = TimeSpan.FromMilliseconds(200),
-                IsLooping = false,
-                Frames = new List<PetFrame>
-                {
-                    new() { SpritePath = $"{basePath}/wave_01.png" },
-                    new() { SpritePath = $"{basePath}/wave_02.png" },
-                    new() { SpritePath = $"{basePath}/wave_03.png" },
-                    new() { SpritePath = $"{basePath}/wave_04.png" }
-                }
-            },
-            ["jump"] = new()
-            {
-                Id = "jump",
-                Name = "跳跃",
-                FrameDuration = TimeSpan.FromMilliseconds(150),
-                IsLooping = false,
-                Frames = new List<PetFrame>
-                {
-                    new() { SpritePath = $"{basePath}/jump_01.png" },
-                    new() { SpritePath = $"{basePath}/jump_02.png" },
-                    new() { SpritePath = $"{basePath}/jump_03.png" },
-                    new() { SpritePath = $"{basePath}/jump_04.png" }
-                }
-            },
-            ["dragged"] = new()
-            {
-                Id = "dragged",
-                Name = "被拖拽",
-                FrameDuration = TimeSpan.FromMilliseconds(200),
-                IsLooping = true,
-                Frames = new List<PetFrame>
-                {
-                    new() { SpritePath = $"{basePath}/dragged_01.png" },
-                    new() { SpritePath = $"{basePath}/dragged_02.png" }
-                }
-            },
-            ["sleep"] = new()
-            {
-                Id = "sleep",
-                Name = "睡觉",
-                FrameDuration = TimeSpan.FromMilliseconds(1000),
-                IsLooping = true,
-                Frames = new List<PetFrame>
-                {
-                    new() { SpritePath = $"{basePath}/sleep_01.png" },
-                    new() { SpritePath = $"{basePath}/sleep_02.png" }
-                }
-            }
-        };
     }
 }
