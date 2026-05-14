@@ -11,6 +11,7 @@ using DesktopPet.Modules.DesktopPet.AI.Services;
 using DesktopPet.Modules.DesktopPet.Monitor;
 using DesktopPet.Modules.DesktopPet.Pet;
 using DesktopPet.Modules.DesktopPet.Voice;
+using DesktopPet.Modules.DesktopPet.Voice.Models;
 using DesktopPet.Modules.DesktopPet.Voice.Services;
 using DesktopPet.Modules.DesktopPet.Achievement;
 using DesktopPet.Modules.DesktopPet.Achievement.Services;
@@ -184,6 +185,16 @@ public partial class App : System.Windows.Application
         {
             _aiModule.ReminderService.ReminderTriggered += async (_, args) =>
             {
+                // 0. 根据提醒类型设置 Ordis 语音模式
+                var voiceMode = args.Type switch
+                {
+                    ReminderType.EntertainmentTimeout => OrdisVoiceMode.Glitch,
+                    ReminderType.Overtime => OrdisVoiceMode.Glitch,
+                    ReminderType.LunchTime => OrdisVoiceMode.Vitruvian,
+                    _ => OrdisVoiceMode.Normal
+                };
+                _voiceModule?.VoiceInteraction?.SetOrdisVoiceMode(voiceMode);
+
                 // 1. 气泡显示
                 _petModule?.InteractionService?.ShowDialogue(
                     args.Message, TimeSpan.FromSeconds(6));
@@ -207,6 +218,8 @@ public partial class App : System.Windows.Application
                 if (_voiceModule?.VoiceInteraction != null)
                 {
                     await _voiceModule.VoiceInteraction.SpeakAsync(args.Message);
+                    // 播完恢复 Normal 模式
+                    _voiceModule.VoiceInteraction.SetOrdisVoiceMode(OrdisVoiceMode.Normal);
                 }
             };
         }
