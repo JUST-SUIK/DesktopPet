@@ -36,6 +36,35 @@ public partial class App : System.Windows.Application
     /// </summary>
     public static AIModule? AiModule { get; private set; }
 
+    private static readonly string ShutdownFlagPath = System.IO.Path.Combine(
+        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+        "DesktopPet", "shutdown_flag.txt");
+
+    private static void WriteShutdownFlag()
+    {
+        try
+        {
+            var dir = System.IO.Path.GetDirectoryName(ShutdownFlagPath)!;
+            if (!System.IO.Directory.Exists(dir))
+                System.IO.Directory.CreateDirectory(dir);
+            System.IO.File.WriteAllText(ShutdownFlagPath, "clean");
+        }
+        catch { /* best effort */ }
+    }
+
+    private static bool WasPreviousShutdownClean()
+    {
+        try
+        {
+            if (!System.IO.File.Exists(ShutdownFlagPath))
+                return false;
+            var content = System.IO.File.ReadAllText(ShutdownFlagPath).Trim();
+            System.IO.File.Delete(ShutdownFlagPath);
+            return content == "clean";
+        }
+        catch { return false; }
+    }
+
     protected override void OnStartup(StartupEventArgs e)
     {
         base.OnStartup(e);
@@ -223,12 +252,18 @@ public partial class App : System.Windows.Application
                         ? Shared.Enums.EmotionType.Tired
                         : Shared.Enums.EmotionType.Angry);
 
-                // 3. TTS 朗读
+                // 3. TTS 朗读（带 glitch 音效）
                 if (_voiceModule?.VoiceInteraction != null)
-                    await _voiceModule.VoiceInteraction.SpeakAsync(filled.Message);
+                    await _voiceModule.VoiceInteraction.SpeakGlitchAsync(filled.Message);
             };
 
             glitchService.Start();
+
+            // Crash restart detection
+            if (!WasPreviousShutdownClean())
+            {
+                glitchService.NotifyCrashRestart();
+            }
 
             // Hook click events
             if (_petModule.InteractionService != null)
@@ -339,6 +374,8 @@ public partial class App : System.Windows.Application
 
     protected override void OnExit(ExitEventArgs e)
     {
+        WriteShutdownFlag();
+
         _voiceModule?.Shutdown();
         _petModule?.Shutdown();
         _aiModule?.Shutdown();
