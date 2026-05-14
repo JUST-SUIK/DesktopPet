@@ -1,4 +1,5 @@
 using System.Windows;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using DesktopPet.Core.Configuration;
@@ -10,8 +11,11 @@ using DesktopPet.Modules.DesktopPet.AI.Services;
 using DesktopPet.Modules.DesktopPet.Monitor;
 using DesktopPet.Modules.DesktopPet.Pet;
 using DesktopPet.Modules.DesktopPet.Voice;
+using DesktopPet.Modules.DesktopPet.Voice.Services;
 using DesktopPet.Modules.DesktopPet.Achievement;
 using DesktopPet.Modules.DesktopPet.Achievement.Services;
+using DesktopPet.Modules.DesktopPet.Pet.Models;
+using DesktopPet.Modules.DesktopPet.Pet.Services;
 using DesktopPet.Shared.Interfaces;
 using DesktopPet.Shared.Models;
 using AchievementEntity = DesktopPet.Shared.Models.Achievement;
@@ -40,35 +44,72 @@ public partial class App : System.Windows.Application
         ConfigureServices(services);
         _serviceProvider = services.BuildServiceProvider();
 
+        var log = _serviceProvider.GetRequiredService<ILogger<App>>();
+        log.LogInformation("--- DesktopPet 启动 ---");
+
         // 初始化数据库
         using (var scope = _serviceProvider.CreateScope())
         {
             var context = scope.ServiceProvider.GetRequiredService<DatabaseContext>();
             context.Database.EnsureCreated();
+            log.LogInformation("数据库已就绪");
+
+            // 兼容已有数据库：若 Achievements 表不存在则创建
+            context.Database.ExecuteSqlRaw("""
+                CREATE TABLE IF NOT EXISTS "Achievements" (
+                    "Id" INTEGER NOT NULL CONSTRAINT "PK_Achievements" PRIMARY KEY AUTOINCREMENT,
+                    "AchievementId" TEXT NOT NULL,
+                    "Name" TEXT NOT NULL,
+                    "Description" TEXT NULL,
+                    "UnlockedAt" TEXT NULL,
+                    "Progress" REAL NOT NULL,
+                    "CreatedAt" TEXT NOT NULL
+                );
+                CREATE UNIQUE INDEX IF NOT EXISTS "IX_Achievements_AchievementId" ON "Achievements" ("AchievementId");
+                """);
         }
 
         // 初始化监控模块
         _monitorModule = _serviceProvider.GetRequiredService<MonitorModule>();
         _monitorModule.Initialize();
+        log.LogInformation("MonitorModule 初始化完成");
 
         // 初始化 AI 模块
         _aiModule = _serviceProvider.GetRequiredService<AIModule>();
         _aiModule.Initialize();
         AiModule = _aiModule;
+        log.LogInformation("AIModule 初始化完成");
 
         // 初始化桌宠模块（传入 AI 服务）
         _petModule = _serviceProvider.GetRequiredService<PetModule>();
         _petModule.Initialize();
+        log.LogInformation("PetModule 初始化完成");
 
         // 初始化成就模块
         _achievementModule = _serviceProvider.GetRequiredService<AchievementModule>();
         _achievementModule.Initialize();
+        log.LogInformation("AchievementModule 初始化完成");
 
         // 初始化语音模块
+        log.LogInformation("开始初始化语音模块...");
         _voiceModule = _serviceProvider.GetRequiredService<VoiceModule>();
-        _voiceModule.Initialize();
+        try
+        {
+            _voiceModule.Initialize();
+            log.LogInformation("VoiceModule 初始化完成");
+            var sttLang = (_voiceModule.SttService as WindowsSTTService)?.CurrentLanguage
+                ?? (_voiceModule.SttService as WhisperSTTService)?.CurrentLanguage
+                ?? "unknown";
+            Console.WriteLine($"[DIAG] Voice STT可用={_voiceModule.SttService?.IsSupported}, 语言={sttLang}, TTS={( _voiceModule.TtsService != null ? "OK" : "null")}");
+        }
+        catch (Exception ex)
+        {
+            log.LogError(ex, "VoiceModule 初始化失败!");
+            Console.WriteLine($"[DIAG] VoiceModule 初始化异常: {ex.GetType().Name}: {ex.Message}");
+        }
 
         // 挂载委托
+        // 挂载委托 ＋ 语音状态同步到 UI
         if (_petModule.ViewModel != null)
         {
             _petModule.ViewModel.RequestOpenChat = () => _aiModule?.ShowChatWindow();
@@ -87,6 +128,26 @@ public partial class App : System.Windows.Application
                     await _voiceModule.VoiceInteraction.VoiceChatAsync();
                 }
             };
+
+            // 语音状态 → ViewModel → UI（波形动画 + 气泡）
+            var vm = _petModule.ViewModel;
+            if (_voiceModule?.VoiceInteraction != null)
+            {
+                _voiceModule.VoiceInteraction.ListeningStarted += (_, msg) =>
+                {
+                    vm.IsVoiceActive = true;
+                    vm.VoiceStatusText = msg;
+                };
+                _voiceModule.VoiceInteraction.ListeningStopped += (_, msg) =>
+                {
+                    vm.IsVoiceActive = false;
+                    vm.VoiceStatusText = msg;
+                    if (msg == "未识别到语音" || msg.StartsWith("语音识别出错"))
+                    {
+                        _petModule?.InteractionService?.ShowDialogue(msg, TimeSpan.FromSeconds(3));
+                    }
+                };
+            }
         }
 
         // 接线提醒 → 气泡 + 语音 + 情绪
@@ -141,6 +202,48 @@ public partial class App : System.Windows.Application
                     await _voiceModule.VoiceInteraction.SpeakAsync($"解锁成就：{args.Achievement.Name}");
             };
         }
+
+        // 接线 Glitch → 气泡 + 情绪 + TTS
+        if (_petModule?.GlitchService != null)
+        {
+            var glitchService = _petModule.GlitchService;
+            var glitchProvider = _serviceProvider!.GetRequiredService<GlitchDialogueProvider>();
+
+            glitchService.GlitchTriggered += async (_, args) =>
+            {
+                var filled = await glitchProvider.GetGlitchLineAsync(args.TriggerType);
+
+                // 1. 气泡显示
+                _petModule?.InteractionService?.ShowDialogue(
+                    filled.Message, TimeSpan.FromSeconds(6));
+
+                // 2. 情绪变化
+                _petModule?.EmotionService?.SetEmotion(
+                    args.TriggerType == GlitchTriggerType.LateNight
+                        ? Shared.Enums.EmotionType.Tired
+                        : Shared.Enums.EmotionType.Angry);
+
+                // 3. TTS 朗读
+                if (_voiceModule?.VoiceInteraction != null)
+                    await _voiceModule.VoiceInteraction.SpeakAsync(filled.Message);
+            };
+
+            glitchService.Start();
+
+            // Hook click events
+            if (_petModule.InteractionService != null)
+            {
+                _petModule.InteractionService.DialogueRequested += (_, _) =>
+                {
+                    glitchService.NotifyClick();
+                };
+            }
+
+            // Hook away/return events
+            var eventBus = _serviceProvider.GetRequiredService<IEventBus>();
+            eventBus.Subscribe<UserLeftEvent>(_ => glitchService.NotifyAwayStart());
+            eventBus.Subscribe<UserReturnedEvent>(_ => glitchService.NotifyAwayEnd());
+        }
     }
 
     private void ConfigureServices(ServiceCollection services)
@@ -149,7 +252,11 @@ public partial class App : System.Windows.Application
         services.AddSingleton<IEventBus, EventBus>();
         services.AddSingleton<IConfiguration>(new JsonConfiguration("appsettings.json"));
         services.AddSingleton<DatabaseContext>();
-        services.AddLogging(builder => builder.AddDebug());
+        services.AddLogging(builder =>
+        {
+            builder.AddDebug();
+            builder.AddConsole();
+        });
 
         // Repository
         services.AddSingleton<IRepository<AppUsage>, Repository<AppUsage>>();
@@ -158,6 +265,7 @@ public partial class App : System.Windows.Application
         services.AddSingleton<IRepository<EmotionLog>, Repository<EmotionLog>>();
         services.AddSingleton<IRepository<DailyReport>, Repository<DailyReport>>();
         services.AddSingleton<IRepository<ChatHistory>, Repository<ChatHistory>>();
+        services.AddSingleton<IRepository<Achievement>, Repository<Achievement>>();
 
         // AI 服务
         services.AddSingleton<IAIService>(provider =>
@@ -167,6 +275,13 @@ public partial class App : System.Windows.Application
             var baseUrl = config.Get<string>("AI.BaseUrl");
             var model = config.Get<string>("AI.Model", "mimo-v2.5");
             return new MiMoAIService(apiKey, baseUrl, model);
+        });
+        services.AddSingleton<ChatService>(provider =>
+        {
+            var ai = provider.GetRequiredService<IAIService>();
+            var repo = provider.GetRequiredService<IRepository<ChatHistory>>();
+            var bus = provider.GetRequiredService<IEventBus>();
+            return new ChatService(ai, repo, bus);
         });
 
         // 监控模块
@@ -208,6 +323,18 @@ public partial class App : System.Windows.Application
             return new AchievementService(eventBus, manager, config);
         });
         services.AddSingleton<AchievementModule>();
+
+        // Glitch 系统
+        services.AddSingleton<GlitchService>(provider =>
+        {
+            var eventBus = provider.GetRequiredService<IEventBus>();
+            return new GlitchService(eventBus);
+        });
+        services.AddSingleton<GlitchDialogueProvider>(provider =>
+        {
+            var aiService = provider.GetService<IAIService>();
+            return new GlitchDialogueProvider(aiService);
+        });
     }
 
     protected override void OnExit(ExitEventArgs e)
