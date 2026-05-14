@@ -259,8 +259,8 @@ public class VoiceInteractionService
     }
 
     /// <summary>
-    /// Speak with Ordis glitch voice effects (pitch shift + crackle).
-    /// Falls back to normal TTS if effects unavailable.
+    /// Speak with Ordis glitch voice effects.
+    /// Sets Glitch voice mode → MiMo TTS (or Windows fallback) → restores Normal.
     /// </summary>
     public async Task SpeakGlitchAsync(string glitchLine)
     {
@@ -269,15 +269,17 @@ public class VoiceInteractionService
 
         try
         {
-            var glitchEffect = new GlitchAudioEffect();
-            // Stub: for now, speak normally since ApplyGlitch is pass-through
-            TtsStarted?.Invoke(this, glitchLine);
-            await _ttsService.SpeakAsync(glitchLine);
-            TtsCompleted?.Invoke(this, glitchLine);
+            // Force Glitch voice mode for this utterance
+            var previousMode = _currentVoiceMode;
+            SetOrdisVoiceMode(OrdisVoiceMode.Glitch);
+
+            await SpeakAsync(glitchLine);
+
+            // Restore previous mode
+            SetOrdisVoiceMode(previousMode);
         }
         catch
         {
-            // Fallback to normal TTS on any error
             await SpeakAsync(glitchLine);
         }
     }

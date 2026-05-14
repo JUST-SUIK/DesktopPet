@@ -38,12 +38,21 @@ public class VoiceModule : IModule
         TtsService = new WindowsTTSService();
         SttService = new WhisperSTTService();
 
-        if (voiceConfig.MimoTtsEnabled && !string.IsNullOrWhiteSpace(voiceConfig.MimoTtsApiKey))
+        var mimoApiKey = voiceConfig.MimoTtsApiKey;
+        // Fallback: if MimoTtsApiKey is empty, reuse AI.ApiKey
+        if (string.IsNullOrWhiteSpace(mimoApiKey))
+            mimoApiKey = _config.Get<string>("AI.ApiKey", "");
+
+        if (voiceConfig.MimoTtsEnabled && !string.IsNullOrWhiteSpace(mimoApiKey))
         {
             MiMoTtsService = new MiMoTtsService(
-                voiceConfig.MimoTtsApiKey,
+                mimoApiKey,
                 voiceConfig.MimoTtsBaseUrl,
                 voiceConfig.MimoTtsTimeoutSeconds);
+        }
+        else if (voiceConfig.MimoTtsEnabled)
+        {
+            Console.WriteLine("[Voice] MiMo TTS enabled but no API key — will use Windows TTS");
         }
 
         VoiceInteraction = new VoiceInteractionService(
