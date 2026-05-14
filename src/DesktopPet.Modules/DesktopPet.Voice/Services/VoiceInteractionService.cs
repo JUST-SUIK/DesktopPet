@@ -1,3 +1,5 @@
+using System.IO;
+using System.Text.Json;
 using DesktopPet.Modules.DesktopPet.AI.Services;
 using DesktopPet.Modules.DesktopPet.Pet.Services;
 using DesktopPet.Modules.DesktopPet.Voice.Models;
@@ -13,6 +15,9 @@ public class VoiceInteractionService
     private readonly IInteractionService? _interactionService;
     private readonly IConfiguration _config;
     private VoiceConfig _voiceConfig;
+    private readonly IMiMoTtsService? _mimoTtsService;
+    private OrdisVoiceMode _currentVoiceMode = OrdisVoiceMode.Normal;
+    private static readonly Random _random = new();
     private bool _isProcessing;
 
     public event EventHandler<string>? ListeningStarted;
@@ -30,12 +35,14 @@ public class VoiceInteractionService
         ISTTService sttService,
         IConfiguration config,
         ChatService? chatService = null,
-        IInteractionService? interactionService = null)
+        IInteractionService? interactionService = null,
+        IMiMoTtsService? mimoTtsService = null)
     {
         _ttsService = ttsService;
         _sttService = sttService;
         _chatService = chatService;
         _interactionService = interactionService;
+        _mimoTtsService = mimoTtsService;
         _config = config;
         _voiceConfig = _config.Get<VoiceConfig>("Voice") ?? new VoiceConfig();
 
@@ -143,16 +150,112 @@ public class VoiceInteractionService
     }
 
     /// <summary>
-    /// 朗读文本（如果启用了 TTS）
+    /// 朗读文本（MiMo TTS 优先 → Windows TTS 降级）
+    /// 随机 5% 概率从 Normal 切换到 Glitch 模式
     /// </summary>
     public async Task SpeakAsync(string text)
     {
         if (!_voiceConfig.TtsEnabled || string.IsNullOrWhiteSpace(text))
             return;
 
+        // 随机故障：Normal 模式下 5% 概率触发 Glitch
+        var effectiveMode = _currentVoiceMode;
+        if (_currentVoiceMode == OrdisVoiceMode.Normal && _random.NextDouble() < 0.05)
+        {
+            effectiveMode = OrdisVoiceMode.Glitch;
+        }
+
         TtsStarted?.Invoke(this, text);
+
+        // 优先尝试 MiMo TTS
+        if (_voiceConfig.MimoTtsEnabled && _mimoTtsService is { IsAvailable: true })
+        {
+            var prompt = GetOrdisVoicePrompt(effectiveMode);
+            var audioBytes = await _mimoTtsService.SynthesizeAsync(text, prompt);
+
+            if (audioBytes != null)
+            {
+                PlayAudioBytes(audioBytes);
+                TtsCompleted?.Invoke(this, text);
+
+                if (effectiveMode == OrdisVoiceMode.Glitch && _currentVoiceMode == OrdisVoiceMode.Normal)
+                {
+                    _interactionService?.ShowDialogue(
+                        "呃...Ordis 好像出了点故障，已修复！",
+                        TimeSpan.FromSeconds(3));
+                }
+
+                return;
+            }
+
+            Console.WriteLine("[Voice] MiMo TTS failed, falling back to Windows TTS");
+        }
+
+        // 降级到 Windows TTS
         await _ttsService.SpeakAsync(text);
         TtsCompleted?.Invoke(this, text);
+    }
+
+    public void SetOrdisVoiceMode(OrdisVoiceMode mode)
+    {
+        _currentVoiceMode = mode;
+    }
+
+    public OrdisVoiceMode CurrentVoiceMode => _currentVoiceMode;
+
+    private string GetOrdisVoicePrompt(OrdisVoiceMode mode)
+    {
+        var defaults = mode switch
+        {
+            OrdisVoiceMode.Normal => "年轻男性，音调偏高，带有轻微的电子音色和合成感。说话速度快，节奏跳跃，像过度关心的管家。语气热情、讨好、精力充沛。",
+            OrdisVoiceMode.Glitch => "低沉、阴森、充满压迫感的男性声音。发音极慢，每个字像从喉咙深处挤出来。语气冰冷而充满隐藏的敌意。",
+            OrdisVoiceMode.Vitruvian => "完全去感情化的中性声音。语速均匀、精准。像机器人在朗读说明书，没有任何情绪起伏。冷漠、高效、毫无温度。",
+            _ => "年轻男性，音调偏高，电子音色。"
+        };
+
+        try
+        {
+            var presetsPath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "voice-presets.json");
+            if (File.Exists(presetsPath))
+            {
+                var json = File.ReadAllText(presetsPath);
+                using var doc = JsonDocument.Parse(json);
+                var ordis = doc.RootElement.GetProperty("ordis");
+                var key = mode switch
+                {
+                    OrdisVoiceMode.Normal => "normal",
+                    OrdisVoiceMode.Glitch => "glitch",
+                    OrdisVoiceMode.Vitruvian => "vitruvian",
+                    _ => "normal"
+                };
+                return ordis.GetProperty(key).GetString() ?? defaults;
+            }
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"[Voice] Failed to read voice-presets.json: {ex.Message}");
+        }
+
+        return defaults;
+    }
+
+    private void PlayAudioBytes(byte[] wavBytes)
+    {
+        try
+        {
+            var tempPath = Path.Combine(Path.GetTempPath(), $"desktoppet_tts_{Guid.NewGuid():N}.wav");
+            File.WriteAllBytes(tempPath, wavBytes);
+
+            var player = new System.Media.SoundPlayer(tempPath);
+            player.PlaySync();
+            player.Dispose();
+
+            try { File.Delete(tempPath); } catch { }
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"[Voice] Audio playback failed: {ex.Message}");
+        }
     }
 
     /// <summary>
