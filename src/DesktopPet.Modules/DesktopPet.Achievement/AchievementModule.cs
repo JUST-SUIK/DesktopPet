@@ -1,3 +1,4 @@
+using System.Windows;
 using DesktopPet.Modules.DesktopPet.Achievement.Services;
 using DesktopPet.Modules.DesktopPet.Achievement.Views;
 using DesktopPet.Shared.Interfaces;
@@ -39,7 +40,7 @@ public class AchievementModule : IModule
     {
         if (!_service.CanShowPopup()) return;
 
-        System.Windows.Application.Current.Dispatcher.Invoke(() =>
+        Application.Current.Dispatcher.Invoke(() =>
         {
             if (_popup != null)
             {
@@ -55,7 +56,7 @@ public class AchievementModule : IModule
 
     public void ShowWindow()
     {
-        System.Windows.Application.Current.Dispatcher.Invoke(() =>
+        Application.Current.Dispatcher.Invoke(() =>
         {
             if (_window == null)
             {
