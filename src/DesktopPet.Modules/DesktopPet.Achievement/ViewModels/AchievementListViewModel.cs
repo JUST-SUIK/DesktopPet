@@ -1,4 +1,5 @@
 using System.Collections.ObjectModel;
+using System.Windows;
 using CommunityToolkit.Mvvm.ComponentModel;
 using DesktopPet.Modules.DesktopPet.Achievement.Services;
 
@@ -43,7 +44,7 @@ public partial class AchievementListViewModel : ObservableObject
     }
 }
 
-public class AchievementItemViewModel
+public partial class AchievementItemViewModel : ObservableObject
 {
     public string Id { get; set; } = string.Empty;
     public string DisplayName { get; set; } = string.Empty;
@@ -55,8 +56,12 @@ public class AchievementItemViewModel
     public double Threshold { get; set; }
     public double ProgressPercent { get; set; }
 
-    public string StatusIcon => IsUnlocked ? "✅" : "⏳";
+    public string StatusIcon => IsUnlocked ? "✅" : (Threshold > 0 ? "⏳" : "❓");
     public string UnlockedAtText => UnlockedAt?.ToString("yyyy-MM-dd HH:mm") ?? "";
-    public string ProgressBar => ProgressPercent >= 100 ? "██████████" :
-        new string('█', (int)(ProgressPercent / 10)) + new string('░', 10 - (int)(ProgressPercent / 10));
+    public Visibility UnlockedVisibility => IsUnlocked ? Visibility.Visible : Visibility.Collapsed;
+    public Visibility ProgressVisibility => (!IsUnlocked && Threshold > 0) ? Visibility.Visible : Visibility.Collapsed;
+    public string ProgressText => $"{Progress:F0}/{Threshold:F0}";
+    public string ProgressBar => ProgressPercent > 0
+        ? new string('█', Math.Min((int)(ProgressPercent / 10), 10)) + new string('░', Math.Max(10 - (int)(ProgressPercent / 10), 0))
+        : "░░░░░░░░░░";
 }
