@@ -41,13 +41,13 @@ public partial class ChatWindow : Window
         InputBox.Text = string.Empty;
 
         AddMessage("你", message, Colors.LightBlue, HorizontalAlignment.Right);
-        var loadingBlock = AddMessage("小可爱", "思考中...", Colors.LightGray, HorizontalAlignment.Left);
+        var loadingBlock = AddMessage("Ordis", "思考中...", Colors.LightGray, HorizontalAlignment.Left);
 
         try
         {
             var response = await _chatService.SendMessageAsync(message);
             ChatMessages.Children.Remove(loadingBlock);
-            AddMessage("小可爱", response, Colors.LightGreen, HorizontalAlignment.Left);
+            AddMessage("Ordis", response, Colors.LightGreen, HorizontalAlignment.Left);
         }
         catch (Exception ex)
         {

@@ -121,6 +121,13 @@ public partial class App : System.Windows.Application
         // 初始化桌宠模块（传入 AI 服务）
         _petModule = _serviceProvider.GetRequiredService<PetModule>();
         _petModule.Initialize();
+
+        // 点击打断 TTS
+        _petModule.InteractionService!.StopTts = () =>
+        {
+            _voiceModule?.TtsService?.Stop();
+        };
+
         log.LogInformation("PetModule 初始化完成");
 
         // 初始化成就模块

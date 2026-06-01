@@ -12,6 +12,7 @@ public interface IInteractionService
     void OnDragMove(double deltaX, double deltaY);
     void OnDragEnd();
     void OnRightClick(double x, double y);
+    Action? StopTts { get; set; }
     void ShowDialogue(string text, TimeSpan? duration = null, bool skipTts = false);
     void HideDialogue();
     event EventHandler<DialogueEventArgs>? DialogueRequested;

@@ -40,6 +40,13 @@ public class VoiceModule : IModule
 
         var mimoApiKey = voiceConfig.MimoTtsApiKey?.Replace("\r", "").Replace("\n", "").Trim() ?? "";
 
+        // Token Plan keys (tp- prefix) require the token-plan-cn endpoint
+        if (mimoApiKey.StartsWith("tp-") && voiceConfig.MimoTtsBaseUrl == "https://api.xiaomimimo.com/v1")
+        {
+            voiceConfig.MimoTtsBaseUrl = "https://token-plan-cn.xiaomimimo.com/v1";
+            Console.WriteLine("[Voice] Token Plan key detected — using token-plan-cn endpoint");
+        }
+
         if (voiceConfig.MimoTtsEnabled && !string.IsNullOrWhiteSpace(mimoApiKey))
         {
             MiMoTtsService = new MiMoTtsService(

@@ -31,6 +31,8 @@ public class InteractionService : IInteractionService
         System.Diagnostics.Debug.WriteLine($"InteractionService created, AI service: {_aiService != null}");
     }
 
+    public Action? StopTts { get; set; }
+
     public void LoadDialogues(Dictionary<string, List<string>> dialogues)
     {
         _dialogues = dialogues;
@@ -63,6 +65,7 @@ public class InteractionService : IInteractionService
     private async Task HandleSingleClick()
     {
         System.Diagnostics.Debug.WriteLine("HandleSingleClick called");
+        StopTts?.Invoke();
         _animationService.PlayAnimation("wave");
 
         _eventBus?.Publish(new PetInteractionEvent("click"));

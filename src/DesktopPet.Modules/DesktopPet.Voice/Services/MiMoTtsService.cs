@@ -36,8 +36,8 @@ public class MiMoTtsService : IMiMoTtsService, IDisposable
             model = "mimo-v2.5-tts-voicedesign",
             messages = new[]
             {
-                new { role = "user", content = voicePrompt },
-                new { role = "assistant", content = text }
+                new { role = "assistant", content = text },
+                new { role = "user", content = voicePrompt }
             },
             audio = new { format = "wav" }
         };
