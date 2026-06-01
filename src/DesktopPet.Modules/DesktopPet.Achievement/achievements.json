@@ -14,7 +14,7 @@
     { "id": "health_7d", "name": "健康一周", "description": "连续 7 天响应健康提醒", "category": "health", "hidden": false, "icon": "🌟", "condition": { "type": "streak", "event": "health_streak", "threshold": 7 } },
     { "id": "lunch_5", "name": "按时吃饭", "description": "累计 5 次按时午休", "category": "health", "hidden": false, "icon": "🍚", "condition": { "type": "event_count", "event": "lunch_taken", "threshold": 5 } },
     { "id": "night_owl", "name": "夜猫子", "description": "凌晨还在使用电脑", "category": "hidden", "hidden": true, "icon": "🦉", "condition": { "type": "cumulative", "event": "night_hours", "threshold": 1 } },
-    { "id": "click_spam", "name": "连击王", "description": "1 分钟内疯狂点击桌宠 50 次", "category": "hidden", "hidden": true, "icon": "💥", "condition": { "type": "event_count", "event": "pet_click_spam", "threshold": 1 } },
+    { "id": "click_spam", "name": "连击王", "description": "1 分钟内疯狂点击桌宠 50 次", "category": "hidden", "hidden": true, "icon": "💥", "condition": { "type": "event_count", "event": "click_spam", "threshold": 1 } },
     { "id": "overtime_king", "name": "加班皇帝", "description": "单日加班超过 5 小时", "category": "hidden", "hidden": true, "icon": "👑", "condition": { "type": "cumulative", "event": "overtime_hours", "threshold": 5 } }
   ]
 }
