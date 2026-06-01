@@ -40,6 +40,7 @@ public class InteractionService : IInteractionService
 
     public async void OnClick(double x, double y)
     {
+        Console.WriteLine($"[DEBUG:Interaction] Click at ({x:F0}, {y:F0})");
         System.Diagnostics.Debug.WriteLine("OnClick called");
         var now = DateTime.Now;
         var timeSinceLastClick = now - _lastClickTime;

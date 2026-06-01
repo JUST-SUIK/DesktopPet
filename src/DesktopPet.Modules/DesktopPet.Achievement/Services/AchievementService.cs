@@ -110,10 +110,13 @@ public class AchievementService
                 }
 
                 var updatedExisting = await _manager.GetAsync(def.Id);
+                var progress = updatedExisting?.Progress ?? 0;
+                Console.WriteLine($"[DEBUG:Achievement] Checking: {def.Id} ({def.Name}) — progress={progress}/{def.Condition.Threshold}");
                 var result = await handler.CheckAsync(def, updatedExisting, _manager);
                 if (result.Unlocked)
                 {
                     await _manager.UnlockAsync(def);
+                    Console.WriteLine($"[DEBUG:Achievement] 🏆 UNLOCKED: {def.Id} ({def.Name})!");
                     var achievement = await _manager.GetAsync(def.Id);
                     if (achievement != null)
                     {

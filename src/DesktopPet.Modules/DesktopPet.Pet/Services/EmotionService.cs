@@ -32,6 +32,7 @@ public class EmotionService : IEmotionService
             if (_history.Count > HistorySize)
                 _history.Dequeue();
 
+            Console.WriteLine($"[DEBUG:Emotion] {oldEmotion} → {newEmotion}");
             EmotionChanged?.Invoke(this, new EmotionChangedEventArgs
             {
                 OldEmotion = oldEmotion,
@@ -51,6 +52,7 @@ public class EmotionService : IEmotionService
             if (_history.Count > HistorySize)
                 _history.Dequeue();
 
+            Console.WriteLine($"[DEBUG:Emotion] {oldEmotion} → {emotion}");
             EmotionChanged?.Invoke(this, new EmotionChangedEventArgs
             {
                 OldEmotion = oldEmotion,

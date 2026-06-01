@@ -75,6 +75,14 @@ public partial class App : System.Windows.Application
         AllocConsole();
         Console.WriteLine("=== DesktopPet 启动控制台 ===");
         Console.WriteLine($"[{DateTime.Now:HH:mm:ss}] 开始初始化...");
+        Console.WriteLine("╔══════════════════════════════════════════════════════════════╗");
+        Console.WriteLine("║           DesktopPet Debug Mode — Starting Up              ║");
+        Console.WriteLine("╚══════════════════════════════════════════════════════════════╝");
+        Console.WriteLine($"[DEBUG] Startup time: {DateTime.Now:yyyy-MM-dd HH:mm:ss.fff}");
+        Console.WriteLine($"[DEBUG] OS: {Environment.OSVersion}");
+        Console.WriteLine($"[DEBUG] .NET: {Environment.Version}");
+        Console.WriteLine($"[DEBUG] Working dir: {Environment.CurrentDirectory}");
+        Console.WriteLine($"[DEBUG] Base dir: {AppDomain.CurrentDomain.BaseDirectory}");
 
         base.OnStartup(e);
 
@@ -111,12 +119,14 @@ public partial class App : System.Windows.Application
         _monitorModule = _serviceProvider.GetRequiredService<MonitorModule>();
         _monitorModule.Initialize();
         log.LogInformation("MonitorModule 初始化完成");
+        Console.WriteLine("[DEBUG] ✓ MonitorModule initialized");
 
         // 初始化 AI 模块
         _aiModule = _serviceProvider.GetRequiredService<AIModule>();
         _aiModule.Initialize();
         AiModule = _aiModule;
         log.LogInformation("AIModule 初始化完成");
+        Console.WriteLine("[DEBUG] ✓ AIModule initialized");
 
         // 初始化桌宠模块（传入 AI 服务）
         _petModule = _serviceProvider.GetRequiredService<PetModule>();
@@ -129,11 +139,13 @@ public partial class App : System.Windows.Application
         };
 
         log.LogInformation("PetModule 初始化完成");
+        Console.WriteLine("[DEBUG] ✓ PetModule initialized");
 
         // 初始化成就模块
         _achievementModule = _serviceProvider.GetRequiredService<AchievementModule>();
         _achievementModule.Initialize();
         log.LogInformation("AchievementModule 初始化完成");
+        Console.WriteLine("[DEBUG] ✓ AchievementModule initialized");
 
         // 初始化语音模块
         log.LogInformation("开始初始化语音模块...");
@@ -142,6 +154,7 @@ public partial class App : System.Windows.Application
         {
             _voiceModule.Initialize();
             log.LogInformation("VoiceModule 初始化完成");
+            Console.WriteLine("[DEBUG] ✓ VoiceModule initialized");
             var sttLang = (_voiceModule.SttService as WindowsSTTService)?.CurrentLanguage
                 ?? (_voiceModule.SttService as WhisperSTTService)?.CurrentLanguage
                 ?? "unknown";
@@ -244,6 +257,7 @@ public partial class App : System.Windows.Application
                     _voiceModule.VoiceInteraction.SetOrdisVoiceMode(OrdisVoiceMode.Normal);
                 }
             };
+            Console.WriteLine("[DEBUG] ✓ Reminder → TTS + Bubble + Emotion wiring complete");
         }
 
         // 接线成就解锁 → 弹窗 + 气泡 + 情绪 + TTS
@@ -265,6 +279,7 @@ public partial class App : System.Windows.Application
                 if (_voiceModule?.VoiceInteraction != null)
                     await _voiceModule.VoiceInteraction.SpeakAsync($"解锁成就：{args.Achievement.Name}");
             };
+            Console.WriteLine("[DEBUG] ✓ Achievement → Popup + Bubble + Emotion + TTS wiring complete");
         }
 
         // 接线 Glitch → 气泡 + 情绪 + TTS
@@ -314,6 +329,10 @@ public partial class App : System.Windows.Application
             eventBus.Subscribe<UserLeftEvent>(_ => glitchService.NotifyAwayStart());
             eventBus.Subscribe<UserReturnedEvent>(_ => glitchService.NotifyAwayEnd());
         }
+
+        Console.WriteLine("╔══════════════════════════════════════════════════════════════╗");
+        Console.WriteLine("║           DesktopPet Debug Mode — Ready                    ║");
+        Console.WriteLine("╚══════════════════════════════════════════════════════════════╝");
     }
 
     private void ConfigureServices(ServiceCollection services)

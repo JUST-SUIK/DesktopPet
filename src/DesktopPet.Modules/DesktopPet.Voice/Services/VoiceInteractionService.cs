@@ -163,12 +163,16 @@ public class VoiceInteractionService
         if (_currentVoiceMode == OrdisVoiceMode.Normal && _random.NextDouble() < 0.05)
         {
             effectiveMode = OrdisVoiceMode.Glitch;
+            Console.WriteLine("[DEBUG:TTS] ⚡ Random glitch triggered!");
         }
 
         TtsStarted?.Invoke(this, text);
 
+        var usingMimo = _voiceConfig.MimoTtsEnabled && _mimoTtsService is { IsAvailable: true };
+        Console.WriteLine($"[DEBUG:TTS] Speaking via {(usingMimo ? "MiMo" : "Windows")} TTS: \"{text.Substring(0, Math.Min(50, text.Length))}...\"");
+
         // 优先尝试 MiMo TTS
-        if (_voiceConfig.MimoTtsEnabled && _mimoTtsService is { IsAvailable: true })
+        if (usingMimo)
         {
             var prompt = GetOrdisVoicePrompt(effectiveMode);
             var audioBytes = await _mimoTtsService.SynthesizeAsync(text, prompt);

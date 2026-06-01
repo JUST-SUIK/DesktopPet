@@ -122,9 +122,14 @@ public class ReminderService
     {
         if (!_config.EntertainmentReminderEnabled || !_isEntertainment) return;
         var duration = now - _lastEntertainmentStart;
-        if (duration.TotalMinutes >= _config.EntertainmentThresholdMinutes &&
-            (now - _lastEntertainmentReminder).TotalMinutes >= _config.EntertainmentCooldownMinutes)
+        if (duration.TotalMinutes >= _config.EntertainmentThresholdMinutes)
         {
+            var cooldownRemaining = _config.EntertainmentCooldownMinutes - (now - _lastEntertainmentReminder).TotalMinutes;
+            if (cooldownRemaining > 0)
+            {
+                Console.WriteLine($"[DEBUG:Reminder] Skipped EntertainmentTimeout — cooldown active ({cooldownRemaining:F0}s left)");
+                return;
+            }
             var msg = $"{GetGreeting()}～你已经娱乐了 {duration.TotalMinutes:F0} 分钟啦，该歇歇眼睛了！";
             TriggerReminder(ReminderType.EntertainmentTimeout, duration, msg);
             _lastEntertainmentReminder = now;
@@ -135,9 +140,14 @@ public class ReminderService
     {
         if (!_config.BreakReminderEnabled || !_isWorking) return;
         var duration = now - _lastWorkStart;
-        if (duration.TotalMinutes >= _config.WorkThresholdMinutes &&
-            (now - _lastBreakReminder).TotalMinutes >= _config.BreakCooldownMinutes)
+        if (duration.TotalMinutes >= _config.WorkThresholdMinutes)
         {
+            var cooldownRemaining = _config.BreakCooldownMinutes - (now - _lastBreakReminder).TotalMinutes;
+            if (cooldownRemaining > 0)
+            {
+                Console.WriteLine($"[DEBUG:Reminder] Skipped WorkTooLong — cooldown active ({cooldownRemaining:F0}s left)");
+                return;
+            }
             var msg = $"{GetGreeting()}～你已经连续工作 {duration.TotalMinutes:F0} 分钟了，起来走走喝杯水吧！";
             TriggerReminder(ReminderType.WorkTooLong, duration, msg);
             _lastBreakReminder = now;
@@ -166,9 +176,14 @@ public class ReminderService
         if (_isWorking || _isEntertainment)
         {
             var sessionDuration = now - _sessionStartTime;
-            if (sessionDuration.TotalMinutes >= _config.SedentaryThresholdMinutes &&
-                (now - _lastSedentaryReminder).TotalMinutes >= _config.SedentaryCooldownMinutes)
+            if (sessionDuration.TotalMinutes >= _config.SedentaryThresholdMinutes)
             {
+                var cooldownRemaining = _config.SedentaryCooldownMinutes - (now - _lastSedentaryReminder).TotalMinutes;
+                if (cooldownRemaining > 0)
+                {
+                    Console.WriteLine($"[DEBUG:Reminder] Skipped Sedentary — cooldown active ({cooldownRemaining:F0}s left)");
+                    return;
+                }
                 var msg = $"{GetGreeting()}～你已经连续坐了 {sessionDuration.TotalMinutes:F0} 分钟，站起来伸个懒腰吧！🧘";
                 TriggerReminder(ReminderType.Sedentary, sessionDuration, msg);
                 _lastSedentaryReminder = now;
@@ -182,9 +197,14 @@ public class ReminderService
         if (_isWorking || _isEntertainment)
         {
             var sinceRest = now - _lastEyeRestTime;
-            if (sinceRest.TotalMinutes >= _config.EyeStrainThresholdMinutes &&
-                (now - _lastEyeStrainReminder).TotalMinutes >= _config.EyeStrainCooldownMinutes)
+            if (sinceRest.TotalMinutes >= _config.EyeStrainThresholdMinutes)
             {
+                var cooldownRemaining = _config.EyeStrainCooldownMinutes - (now - _lastEyeStrainReminder).TotalMinutes;
+                if (cooldownRemaining > 0)
+                {
+                    Console.WriteLine($"[DEBUG:Reminder] Skipped EyeStrain — cooldown active ({cooldownRemaining:F0}s left)");
+                    return;
+                }
                 var msg = $"{GetGreeting()}～盯着屏幕 {sinceRest.TotalMinutes:F0} 分钟啦！看看远方 20 秒，让眼睛休息一下吧 👀";
                 TriggerReminder(ReminderType.EyeStrain, sinceRest, msg);
                 _lastEyeStrainReminder = now;
@@ -236,6 +256,7 @@ public class ReminderService
             ReminderType.Overtime => "已经加班很久了，早些回去吧！",
             _ => "记得照顾好自己哦~"
         });
+        Console.WriteLine($"[DEBUG:Reminder] Triggered: {type} — \"{message}\" at {DateTime.Now:HH:mm:ss}");
         ReminderTriggered?.Invoke(this, new ReminderEventArgs { Type = type, Message = message, Duration = duration });
 
         // 发布健康行为事件 → 触发成就系统
