@@ -13,7 +13,7 @@ public class EventCountHandlerTests
     private readonly EventCountHandler _handler = new();
 
     [Fact]
-    public async Task ConditionType_ShouldBeEventCount()
+    public void ConditionType_ShouldBeEventCount()
     {
         Assert.Equal("event_count", _handler.ConditionType);
     }

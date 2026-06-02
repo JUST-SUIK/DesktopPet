@@ -537,7 +537,6 @@ public class WpfShapeRenderer : ICharacterRenderer
         var t = frameIndex;
         var bounce = Math.Sin(t * 0.3) * 1.5;
         var shiftY = bounce;
-        var shiftX = 0.0;
 
         // === Isometric Cube Body ===
         // Top face

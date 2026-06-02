@@ -35,6 +35,10 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "DesktopPet.Voice.Tests", "t
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "DesktopPet.Achievement.Tests", "tests\DesktopPet.Achievement.Tests\DesktopPet.Achievement.Tests.csproj", "{F66102AE-1801-47E2-BC5E-0E7C15649A20}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "DesktopPet.E2E.Tests", "tests\DesktopPet.E2E.Tests\DesktopPet.E2E.Tests.csproj", "{0DFF30AB-6A63-4C28-B037-31B9A5C0C2DC}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "DesktopPet.EdgeCase.Tests", "tests\DesktopPet.EdgeCase.Tests\DesktopPet.EdgeCase.Tests.csproj", "{2A69D671-0124-4061-9AE5-321F009409B4}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -101,6 +105,14 @@ Global
 		{F66102AE-1801-47E2-BC5E-0E7C15649A20}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{F66102AE-1801-47E2-BC5E-0E7C15649A20}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{F66102AE-1801-47E2-BC5E-0E7C15649A20}.Release|Any CPU.Build.0 = Release|Any CPU
+		{0DFF30AB-6A63-4C28-B037-31B9A5C0C2DC}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{0DFF30AB-6A63-4C28-B037-31B9A5C0C2DC}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{0DFF30AB-6A63-4C28-B037-31B9A5C0C2DC}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{0DFF30AB-6A63-4C28-B037-31B9A5C0C2DC}.Release|Any CPU.Build.0 = Release|Any CPU
+		{2A69D671-0124-4061-9AE5-321F009409B4}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{2A69D671-0124-4061-9AE5-321F009409B4}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{2A69D671-0124-4061-9AE5-321F009409B4}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{2A69D671-0124-4061-9AE5-321F009409B4}.Release|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
@@ -108,5 +120,7 @@ Global
 	GlobalSection(NestedProjects) = preSolution
 		{EC729512-2016-47F5-BB84-FCDA35ADC81C} = {50BC01F5-03D9-4AC9-AD7F-656651C8184E}
 		{F66102AE-1801-47E2-BC5E-0E7C15649A20} = {50BC01F5-03D9-4AC9-AD7F-656651C8184E}
+		{0DFF30AB-6A63-4C28-B037-31B9A5C0C2DC} = {50BC01F5-03D9-4AC9-AD7F-656651C8184E}
+		{2A69D671-0124-4061-9AE5-321F009409B4} = {50BC01F5-03D9-4AC9-AD7F-656651C8184E}
 	EndGlobalSection
 EndGlobal

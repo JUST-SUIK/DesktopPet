@@ -175,7 +175,7 @@ public class VoiceInteractionService
         if (usingMimo)
         {
             var prompt = GetOrdisVoicePrompt(effectiveMode);
-            var audioBytes = await _mimoTtsService.SynthesizeAsync(text, prompt);
+            var audioBytes = await _mimoTtsService!.SynthesizeAsync(text, prompt);
 
             if (audioBytes != null)
             {

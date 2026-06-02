@@ -10,7 +10,7 @@ public class CumulativeHandlerTests
     private readonly CumulativeHandler _handler = new();
 
     [Fact]
-    public async Task ConditionType_ShouldBeCumulative()
+    public void ConditionType_ShouldBeCumulative()
     {
         Assert.Equal("cumulative", _handler.ConditionType);
     }

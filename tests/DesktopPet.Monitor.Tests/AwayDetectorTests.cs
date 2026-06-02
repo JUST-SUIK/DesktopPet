@@ -87,7 +87,7 @@ public class AwayDetectorTests
         Assert.Null(exception);
     }
 
-    public void Dispose()
+    private void Cleanup()
     {
         _detector?.Dispose();
     }

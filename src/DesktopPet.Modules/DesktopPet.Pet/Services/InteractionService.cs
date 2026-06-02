@@ -13,8 +13,6 @@ public class InteractionService : IInteractionService
     private Dictionary<string, List<string>> _dialogues = new();
     private DateTime _lastClickTime;
     private int _clickCount;
-    private bool _isAiBusy;
-
     // 连击检测
     private readonly Queue<DateTime> _recentClicks = new();
     private const int ClickSpamThreshold = 50;
@@ -63,7 +61,7 @@ public class InteractionService : IInteractionService
         _lastClickTime = now;
     }
 
-    private async Task HandleSingleClick()
+    private Task HandleSingleClick()
     {
         System.Diagnostics.Debug.WriteLine("HandleSingleClick called");
         StopTts?.Invoke();
@@ -77,6 +75,8 @@ public class InteractionService : IInteractionService
         if (clickLine == "...")
             clickLine = GetRandomDialogue("idle");
         ShowDialogue(clickLine, TimeSpan.FromSeconds(5));
+
+        return Task.CompletedTask;
     }
 
     public void OnDoubleClick(double x, double y)

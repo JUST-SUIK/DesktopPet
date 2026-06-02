@@ -60,7 +60,7 @@ public class AppMonitorTests
         Assert.Null(exception);
     }
 
-    public void Dispose()
+    private void Cleanup()
     {
         _monitor?.Dispose();
     }

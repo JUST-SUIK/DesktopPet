@@ -10,7 +10,7 @@ public class StreakHandlerTests
     private readonly StreakHandler _handler = new();
 
     [Fact]
-    public async Task ConditionType_ShouldBeStreak()
+    public void ConditionType_ShouldBeStreak()
     {
         Assert.Equal("streak", _handler.ConditionType);
     }

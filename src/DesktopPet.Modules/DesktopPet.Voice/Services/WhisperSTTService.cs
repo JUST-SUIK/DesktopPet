@@ -19,7 +19,9 @@ public class WhisperSTTService : ISTTService, IDisposable
     public bool IsSupported => true;
     public string CurrentLanguage { get; }
 
+    #pragma warning disable CS0067 // Event is required by ISTTService interface
     public event EventHandler<string>? PartialTranscript;
+    #pragma warning restore CS0067
     public event EventHandler<string>? FinalTranscript;
     public event EventHandler<Exception>? ErrorOccurred;
 
