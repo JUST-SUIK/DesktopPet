@@ -9,6 +9,7 @@
 
     <ItemGroup>
         <InternalsVisibleTo Include="DesktopPet.Voice.Tests" />
+        <InternalsVisibleTo Include="DesktopPet.EdgeCase.Tests" />
     </ItemGroup>
 
     <ItemGroup>
