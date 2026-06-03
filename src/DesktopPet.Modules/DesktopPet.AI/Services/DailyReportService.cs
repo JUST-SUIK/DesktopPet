@@ -48,12 +48,15 @@ public class DailyReportService
 
         var topApps = appUsages.Take(10).ToList();
 
-        // AI 总结
+        // AI 总结（使用 Ordis 人格 Prompt Builder）
         var reportData = new DailyReportData(
             date, totalScreenTime, workTime, entertainmentTime,
             topApps, new List<WebsiteVisitInfo>());
 
-        var aiSummary = await _aiService.GenerateDailyReportAsync(reportData);
+        var promptBuilder = new DailyReportPromptBuilder();
+        var aiSummary = await _aiService.ChatWithPromptAsync(
+            promptBuilder.BuildSystemPrompt(),
+            promptBuilder.BuildUserPrompt(reportData));
 
         var report = new DailyReport
         {

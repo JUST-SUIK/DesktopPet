@@ -19,6 +19,8 @@ public class VoiceInteractionService
     private OrdisVoiceMode _currentVoiceMode = OrdisVoiceMode.Normal;
     private static readonly Random _random = new();
     private bool _isProcessing;
+    private bool _isSpeaking;
+    private TaskCompletionSource? _sttCompletedTcs;
 
     public event EventHandler<string>? ListeningStarted;
     public event EventHandler<string>? ListeningStopped;
@@ -29,6 +31,7 @@ public class VoiceInteractionService
     public ITTSService Tts => _ttsService;
     public ISTTService Stt => _sttService;
     public bool IsProcessing => _isProcessing;
+    public bool IsSpeaking => _isSpeaking || _ttsService.IsSpeaking;
 
     public VoiceInteractionService(
         ITTSService ttsService,
@@ -88,6 +91,7 @@ public class VoiceInteractionService
         }
 
         _isProcessing = true;
+        _sttCompletedTcs = new TaskCompletionSource();
         Console.WriteLine("[Voice] 开始录音...");
         ListeningStarted?.Invoke(this, "听你说话...");
         await _sttService.StartListeningAsync();
@@ -106,6 +110,7 @@ public class VoiceInteractionService
 
         var text = await _sttService.StopListeningAsync();
         _isProcessing = false;
+        _sttCompletedTcs?.TrySetResult();
         Console.WriteLine($"[Voice] 停止录音，识别结果: \"{text}\"");
         ListeningStopped?.Invoke(this, string.IsNullOrEmpty(text) ? "未识别到语音" : text);
 
@@ -136,15 +141,20 @@ public class VoiceInteractionService
         }
 
         var timeout = TimeSpan.FromSeconds(_voiceConfig.SilenceTimeoutSeconds);
-        var stopwatch = System.Diagnostics.Stopwatch.StartNew();
         Console.WriteLine($"[Voice] 等待语音输入 (超时 {timeout.TotalSeconds}s)...");
 
-        while (stopwatch.Elapsed < timeout && _sttService.IsListening)
+        try
         {
-            await Task.Delay(100);
+            // 等待 STT 完成或超时，不再轮询
+            if (_sttCompletedTcs != null)
+                await _sttCompletedTcs.Task.WaitAsync(timeout);
+        }
+        catch (TimeoutException)
+        {
+            Console.WriteLine("[Voice] 语音输入超时");
         }
 
-        Console.WriteLine($"[Voice] 等待结束 (耗时 {stopwatch.Elapsed.TotalSeconds:F1}s, IsListening={_sttService.IsListening})");
+        Console.WriteLine("[Voice] 等待结束，停止录音...");
         await StopListeningAsync();
         Console.WriteLine("[Voice] VoiceChatAsync 结束");
     }
@@ -158,46 +168,55 @@ public class VoiceInteractionService
         if (!_voiceConfig.TtsEnabled || string.IsNullOrWhiteSpace(text))
             return;
 
-        // 随机故障：Normal 模式下 5% 概率触发 Glitch
-        var effectiveMode = _currentVoiceMode;
-        if (_currentVoiceMode == OrdisVoiceMode.Normal && _random.NextDouble() < 0.05)
+        _isSpeaking = true;
+
+        try
         {
-            effectiveMode = OrdisVoiceMode.Glitch;
-            Console.WriteLine("[DEBUG:TTS] ⚡ Random glitch triggered!");
-        }
-
-        TtsStarted?.Invoke(this, text);
-
-        var usingMimo = _voiceConfig.MimoTtsEnabled && _mimoTtsService is { IsAvailable: true };
-        Console.WriteLine($"[DEBUG:TTS] Speaking via {(usingMimo ? "MiMo" : "Windows")} TTS: \"{text.Substring(0, Math.Min(50, text.Length))}...\"");
-
-        // 优先尝试 MiMo TTS
-        if (usingMimo)
-        {
-            var prompt = GetOrdisVoicePrompt(effectiveMode);
-            var audioBytes = await _mimoTtsService!.SynthesizeAsync(text, prompt);
-
-            if (audioBytes != null)
+            // 随机故障：Normal 模式下 5% 概率触发 Glitch
+            var effectiveMode = _currentVoiceMode;
+            if (_currentVoiceMode == OrdisVoiceMode.Normal && _random.NextDouble() < 0.05)
             {
-                PlayAudioBytes(audioBytes);
-                TtsCompleted?.Invoke(this, text);
-
-                if (effectiveMode == OrdisVoiceMode.Glitch && _currentVoiceMode == OrdisVoiceMode.Normal)
-                {
-                    _interactionService?.ShowDialogue(
-                        "呃...Ordis 好像出了点故障，已修复！",
-                        TimeSpan.FromSeconds(3));
-                }
-
-                return;
+                effectiveMode = OrdisVoiceMode.Glitch;
+                Console.WriteLine("[DEBUG:TTS] ⚡ Random glitch triggered!");
             }
 
-            Console.WriteLine("[Voice] MiMo TTS failed, falling back to Windows TTS");
-        }
+            TtsStarted?.Invoke(this, text);
 
-        // 降级到 Windows TTS
-        await _ttsService.SpeakAsync(text);
-        TtsCompleted?.Invoke(this, text);
+            var usingMimo = _voiceConfig.MimoTtsEnabled && _mimoTtsService is { IsAvailable: true };
+            Console.WriteLine($"[DEBUG:TTS] Speaking via {(usingMimo ? "MiMo" : "Windows")} TTS: \"{text.Substring(0, Math.Min(50, text.Length))}...\"");
+
+            // 优先尝试 MiMo TTS
+            if (usingMimo)
+            {
+                var prompt = GetOrdisVoicePrompt(effectiveMode);
+                var ttsText = ReplaceNamesForTts(text);
+                var audioBytes = await _mimoTtsService!.SynthesizeAsync(ttsText, prompt);
+
+                if (audioBytes != null)
+                {
+                    await PlayAudioBytesAsync(audioBytes);
+
+                    if (effectiveMode == OrdisVoiceMode.Glitch && _currentVoiceMode == OrdisVoiceMode.Normal)
+                    {
+                        _interactionService?.ShowDialogue(
+                            "呃...Ordis 好像出了点故障，已修复！",
+                            TimeSpan.FromSeconds(3));
+                    }
+
+                    return;
+                }
+
+                Console.WriteLine("[Voice] MiMo TTS failed, falling back to Windows TTS");
+            }
+
+            // 降级到 Windows TTS
+            await _ttsService.SpeakAsync(text);
+        }
+        finally
+        {
+            _isSpeaking = false;
+            TtsCompleted?.Invoke(this, text);
+        }
     }
 
     public void SetOrdisVoiceMode(OrdisVoiceMode mode)
@@ -206,6 +225,17 @@ public class VoiceInteractionService
     }
 
     public OrdisVoiceMode CurrentVoiceMode => _currentVoiceMode;
+
+    /// <summary>
+    /// 将英文专有名词替换为中文音译，提升 MiMo TTS 语音质量
+    /// </summary>
+    internal static string ReplaceNamesForTts(string text)
+    {
+        return text
+            .Replace("Ordis", "奥迪斯")
+            .Replace("Operator", "指挥官")
+            .Replace("operator", "指挥官");
+    }
 
     private string GetOrdisVoicePrompt(OrdisVoiceMode mode)
     {
@@ -243,22 +273,32 @@ public class VoiceInteractionService
         return defaults;
     }
 
-    private void PlayAudioBytes(byte[] wavBytes)
+    private async Task PlayAudioBytesAsync(byte[] wavBytes)
     {
+        string? tempPath = null;
         try
         {
-            var tempPath = Path.Combine(Path.GetTempPath(), $"desktoppet_tts_{Guid.NewGuid():N}.wav");
-            File.WriteAllBytes(tempPath, wavBytes);
+            tempPath = Path.Combine(Path.GetTempPath(), $"desktoppet_tts_{Guid.NewGuid():N}.wav");
+            await File.WriteAllBytesAsync(tempPath, wavBytes);
 
-            var player = new System.Media.SoundPlayer(tempPath);
-            player.PlaySync();
-            player.Dispose();
+            // 在后台线程执行同步播放，不阻塞 UI 线程
+            using var player = new System.Media.SoundPlayer(tempPath);
+            await Task.Run(() => player.PlaySync());
 
-            try { File.Delete(tempPath); } catch { }
+            // 播放完成后延迟删除临时文件
+            _ = Task.Run(async () =>
+            {
+                await Task.Delay(500);
+                try { File.Delete(tempPath); } catch { }
+            });
         }
         catch (Exception ex)
         {
             Console.WriteLine($"[Voice] Audio playback failed: {ex.Message}");
+            if (tempPath != null)
+            {
+                try { File.Delete(tempPath); } catch { }
+            }
         }
     }
 
@@ -340,6 +380,7 @@ public class VoiceInteractionService
     {
         Console.WriteLine($"[Voice] STT 错误: {ex.Message}");
         _isProcessing = false;
+        _sttCompletedTcs?.TrySetResult();
         ListeningStopped?.Invoke(this, $"语音识别出错: {ex.Message}");
         if (_interactionService != null)
         {

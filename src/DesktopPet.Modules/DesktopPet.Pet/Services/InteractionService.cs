@@ -30,6 +30,7 @@ public class InteractionService : IInteractionService
     }
 
     public Action? StopTts { get; set; }
+    public Func<bool>? IsTtsSpeaking { get; set; }
 
     public void LoadDialogues(Dictionary<string, List<string>> dialogues)
     {
@@ -64,7 +65,13 @@ public class InteractionService : IInteractionService
     private Task HandleSingleClick()
     {
         System.Diagnostics.Debug.WriteLine("HandleSingleClick called");
-        StopTts?.Invoke();
+
+        // TTS 播放中：完全忽略点击，等待语音播完
+        if (IsTtsSpeaking?.Invoke() == true)
+        {
+            return Task.CompletedTask;
+        }
+
         _animationService.PlayAnimation("wave");
 
         _eventBus?.Publish(new PetInteractionEvent("click"));
@@ -81,8 +88,13 @@ public class InteractionService : IInteractionService
 
     public void OnDoubleClick(double x, double y)
     {
+        // TTS 播放中：忽略双击
+        if (IsTtsSpeaking?.Invoke() == true)
+            return;
+
         _eventBus?.Publish(new PetInteractionEvent("double_click"));
-        ShowDialogue("嘿嘿~", TimeSpan.FromSeconds(2));
+        var line = GetRandomDialogue("double_click");
+        ShowDialogue(line, TimeSpan.FromSeconds(2));
     }
 
     public void OnDragStart(double x, double y)

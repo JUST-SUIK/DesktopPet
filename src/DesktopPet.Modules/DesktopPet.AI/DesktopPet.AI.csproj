@@ -10,6 +10,8 @@
     <ItemGroup>
         <ProjectReference Include="..\..\DesktopPet.Core\DesktopPet.Core.csproj" />
         <ProjectReference Include="..\..\DesktopPet.Shared\DesktopPet.Shared.csproj" />
+        <ProjectReference Include="..\DesktopPet.Monitor\DesktopPet.Monitor.csproj" />
+        <ProjectReference Include="..\DesktopPet.Pet\DesktopPet.Pet.csproj" />
     </ItemGroup>
 
     <ItemGroup>

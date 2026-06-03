@@ -67,9 +67,9 @@ public class InteractionServiceTests
         // Act — second click within 300ms triggers double-click
         _service.OnClick(0, 0);
 
-        // Assert — double-click shows a greeting, doesn't play an animation
+        // Assert — double-click shows character dialogue, doesn't play an animation
         Assert.NotNull(lastArgs);
-        Assert.Equal("嘿嘿~", lastArgs!.Text);
+        Assert.NotEmpty(lastArgs!.Text);
     }
 
     [Fact]

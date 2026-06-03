@@ -46,4 +46,6 @@ public class MonitorModule : IModule
 
     public InputMonitor? GetInputMonitor() => _inputMonitor;
     public AwayDetector? GetAwayDetector() => _awayDetector;
+    public IInputMonitor? InputMonitor => _inputMonitor;
+    public IAwayDetector? AwayDetector => _awayDetector;
 }

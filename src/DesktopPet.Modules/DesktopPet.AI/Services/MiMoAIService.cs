@@ -68,6 +68,40 @@ public class MiMoAIService : IAIService
         }
     }
 
+    public async Task<string> ChatWithPromptAsync(string systemPrompt, string userMessage)
+    {
+        var messages = new List<object>
+        {
+            new { role = "system", content = systemPrompt },
+            new { role = "user", content = userMessage }
+        };
+
+        var request = new
+        {
+            model = _model,
+            messages = messages,
+            temperature = 0.7,
+            max_tokens = 1024
+        };
+
+        try
+        {
+            var response = await _httpClient.PostAsJsonAsync(
+                $"{_baseUrl}/chat/completions", request);
+            response.EnsureSuccessStatusCode();
+            var result = await response.Content.ReadFromJsonAsync<MiMoChatResponse>();
+            return result?.Choices?.FirstOrDefault()?.Message?.Content ?? string.Empty;
+        }
+        catch (HttpRequestException ex)
+        {
+            return $"网络错误: {ex.Message}";
+        }
+        catch (Exception ex)
+        {
+            return $"发生错误: {ex.Message}";
+        }
+    }
+
     public async Task<string> GenerateDailyReportAsync(DailyReportData data)
     {
         var prompt = $@"请根据以下数据生成一份简洁的每日使用报告总结：

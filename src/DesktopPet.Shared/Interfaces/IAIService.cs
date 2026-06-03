@@ -6,6 +6,7 @@ namespace DesktopPet.Shared.Interfaces;
 public interface IAIService
 {
     Task<string> ChatAsync(string message, List<ChatMessage>? history = null);
+    Task<string> ChatWithPromptAsync(string systemPrompt, string userMessage);
     Task<string> GenerateDailyReportAsync(DailyReportData data);
     Task<string> AnalyzeBehaviorAsync(UserBehavior behavior);
 }

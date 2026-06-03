@@ -8,7 +8,7 @@ namespace DesktopPet.Modules.DesktopPet.Monitor.Monitors;
 /// <summary>
 /// 键鼠监控器
 /// </summary>
-public class InputMonitor : IDisposable
+public class InputMonitor : IInputMonitor, IDisposable
 {
     private readonly IEventBus _eventBus;
     private IntPtr _keyboardHookId = IntPtr.Zero;
@@ -85,7 +85,8 @@ public class InputMonitor : IDisposable
         {
             _keyPressCount++;
             var keyCode = Marshal.ReadInt32(lParam);
-            _eventBus.Publish(new KeyEvent(keyCode, DateTime.Now));
+            // Fire-and-forget: 不阻塞 hook 回调，让 hook 尽快返回
+            _ = Task.Run(() => _eventBus.Publish(new KeyEvent(keyCode, DateTime.Now)));
         }
         return CallNextHookEx(_keyboardHookId, nCode, wParam, lParam);
     }
@@ -97,7 +98,7 @@ public class InputMonitor : IDisposable
             if (wParam == (IntPtr)WM_LBUTTONDOWN || wParam == (IntPtr)WM_RBUTTONDOWN)
             {
                 _mouseClickCount++;
-                _eventBus.Publish(new MouseEvent(0, 0, true, DateTime.Now));
+                _ = Task.Run(() => _eventBus.Publish(new MouseEvent(0, 0, true, DateTime.Now)));
             }
         }
         return CallNextHookEx(_mouseHookId, nCode, wParam, lParam);

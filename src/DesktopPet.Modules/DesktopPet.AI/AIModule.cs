@@ -1,3 +1,4 @@
+using DesktopPet.Modules.DesktopPet.AI.Models;
 using DesktopPet.Modules.DesktopPet.AI.Services;
 using DesktopPet.Modules.DesktopPet.AI.Views;
 using DesktopPet.Shared.Interfaces;
@@ -15,6 +16,7 @@ public class AIModule : IModule
     private readonly IRepository<ChatHistory> _chatRepository;
     private readonly IRepository<UserAway> _userAwayRepo;
     private readonly IRepository<DailyReport> _dailyReportRepo;
+    private readonly IRepository<AppUsage> _appUsageRepo;
 
     private ChatWindow? _chatWindow;
     private DailyReportWindow? _reportWindow;
@@ -28,6 +30,9 @@ public class AIModule : IModule
     public DailyReportService? DailyReportService { get; private set; }
     public ReminderService? ReminderService { get; private set; }
     public BehaviorTracker? BehaviorTracker { get; private set; }
+    public ProactiveDialogueService? ProactiveDialogueService { get; set; }
+    public ContextRetrievalService? ContextRetrievalService { get; set; }
+    public IRepository<AppUsage> AppUsageRepo => _appUsageRepo;
 
     public AIModule(
         IEventBus eventBus,
@@ -35,6 +40,7 @@ public class AIModule : IModule
         IRepository<ChatHistory> chatRepository,
         IRepository<UserAway> userAwayRepo,
         IRepository<DailyReport> dailyReportRepo,
+        IRepository<AppUsage> appUsageRepo,
         ChatService chatService)
     {
         _eventBus = eventBus;
@@ -42,6 +48,7 @@ public class AIModule : IModule
         _chatRepository = chatRepository;
         _userAwayRepo = userAwayRepo;
         _dailyReportRepo = dailyReportRepo;
+        _appUsageRepo = appUsageRepo;
         ChatService = chatService;
     }
 
@@ -57,6 +64,9 @@ public class AIModule : IModule
         DailyReportService = new DailyReportService(manicTime, _userAwayRepo, _dailyReportRepo, AIService);
 
         ReminderService = new ReminderService(_eventBus);
+        var reminderConfig = _config.Get<ReminderConfig>("Reminder");
+        if (reminderConfig != null)
+            ReminderService.UpdateConfig(reminderConfig);
         BehaviorTracker = new BehaviorTracker();
 
         SubscribeMonitorEvents();

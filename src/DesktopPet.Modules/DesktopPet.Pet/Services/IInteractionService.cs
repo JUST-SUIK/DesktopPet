@@ -13,6 +13,7 @@ public interface IInteractionService
     void OnDragEnd();
     void OnRightClick(double x, double y);
     Action? StopTts { get; set; }
+    Func<bool>? IsTtsSpeaking { get; set; }
     void ShowDialogue(string text, TimeSpan? duration = null, bool skipTts = false);
     void HideDialogue();
     event EventHandler<DialogueEventArgs>? DialogueRequested;

@@ -56,7 +56,7 @@ public partial class PetWindow : Window
 
     private void OnViewModelPropertyChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
     {
-        Dispatcher.Invoke(() =>
+        Dispatcher.BeginInvoke(() =>
         {
             switch (e.PropertyName)
             {
@@ -107,13 +107,33 @@ public partial class PetWindow : Window
 
     public void ShowBubble(string text, int seconds = 3)
     {
-        Dispatcher.Invoke(() =>
+        Dispatcher.BeginInvoke(() =>
         {
             ChatText.Text = text;
             ChatBubble.Visibility = Visibility.Visible;
 
             _hideBubbleTimer.Interval = TimeSpan.FromSeconds(seconds);
             _hideBubbleTimer.Start();
+        });
+    }
+
+    /// <summary>
+    /// 停止气泡隐藏计时器（TTS 开始时调用，防止语音播放中气泡消失）
+    /// </summary>
+    public void CancelBubbleHideTimer()
+    {
+        Dispatcher.BeginInvoke(() => _hideBubbleTimer.Stop());
+    }
+
+    /// <summary>
+    /// TTS 播完后隐藏气泡（由 App.xaml.cs 的 TtsCompleted 事件调用）
+    /// </summary>
+    public void HideBubble()
+    {
+        Dispatcher.BeginInvoke(() =>
+        {
+            _hideBubbleTimer.Stop();
+            ChatBubble.Visibility = Visibility.Collapsed;
         });
     }
 
@@ -232,7 +252,7 @@ public partial class PetWindow : Window
 
     public void ShowVoiceButton(bool visible)
     {
-        Dispatcher.Invoke(() =>
+        Dispatcher.BeginInvoke(() =>
         {
             VoiceButton.Visibility = visible ? Visibility.Visible : Visibility.Collapsed;
         });

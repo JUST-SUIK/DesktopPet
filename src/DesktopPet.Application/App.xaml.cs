@@ -138,6 +138,10 @@ public partial class App : System.Windows.Application
             _voiceModule?.TtsService?.Stop();
         };
 
+        // TTS 状态查询（MiMo + Windows TTS 统一判断）
+        _petModule.InteractionService.IsTtsSpeaking = () =>
+            _voiceModule?.VoiceInteraction?.IsSpeaking ?? false;
+
         log.LogInformation("PetModule 初始化完成");
         Console.WriteLine("[DEBUG] ✓ PetModule initialized");
 
@@ -212,6 +216,47 @@ public partial class App : System.Windows.Application
                         _petModule?.InteractionService?.ShowDialogue(msg, TimeSpan.FromSeconds(3));
                     }
                 };
+
+                // TTS 开始时停止计时器，播完后隐藏气泡
+                _voiceModule.VoiceInteraction.TtsStarted += (_, _) =>
+                {
+                    _petModule?.PetWindow?.CancelBubbleHideTimer();
+                };
+                _voiceModule.VoiceInteraction.TtsCompleted += (_, _) =>
+                {
+                    _petModule?.PetWindow?.HideBubble();
+                };
+            }
+        }
+
+        // ──────── 主动对话服务 ────────
+        var inputMonitor = _monitorModule?.GetInputMonitor();
+        var awayDetector = _monitorModule?.GetAwayDetector();
+        var config = _serviceProvider!.GetRequiredService<IConfiguration>();
+        if (_aiModule != null && inputMonitor != null && awayDetector != null)
+        {
+            _aiModule.ContextRetrievalService = new ContextRetrievalService(
+                _aiModule.AppUsageRepo, inputMonitor, awayDetector, config);
+
+            _aiModule.ProactiveDialogueService = new ProactiveDialogueService(
+                _aiModule.ContextRetrievalService,
+                _aiModule.AIService!,
+                _petModule!.InteractionService!,
+                config,
+                _aiModule.AppUsageRepo);
+
+            // 订阅应用切换事件 + 离开返回事件
+            var eventBus = _serviceProvider.GetRequiredService<IEventBus>();
+            eventBus.Subscribe<AppChangedEvent>(e =>
+                _aiModule.ProactiveDialogueService?.NotifyAppSwitch(e.AppName));
+            eventBus.Subscribe<UserReturnedEvent>(_ =>
+                _aiModule.ProactiveDialogueService?.NotifyUserReturned());
+
+            if (config.Get("ProactiveDialogue.Enabled", true))
+            {
+                _aiModule.ProactiveDialogueService.Start();
+                log.LogInformation("ProactiveDialogueService 已启动");
+                Console.WriteLine("[DEBUG] ✓ ProactiveDialogueService started");
             }
         }
 
@@ -309,10 +354,14 @@ public partial class App : System.Windows.Application
 
             glitchService.Start();
 
-            // Crash restart detection
+            // Crash restart detection（延迟触发，等待网络就绪避免 AI 返回错误）
             if (!WasPreviousShutdownClean())
             {
-                glitchService.NotifyCrashRestart();
+                _ = Task.Run(async () =>
+                {
+                    await Task.Delay(TimeSpan.FromSeconds(8));
+                    glitchService.NotifyCrashRestart();
+                });
             }
 
             // Hook click events
@@ -377,7 +426,18 @@ public partial class App : System.Windows.Application
         services.AddSingleton<MonitorModule>();
 
         // AI 模块
-        services.AddSingleton<AIModule>();
+        services.AddSingleton<AIModule>(provider =>
+        {
+            var eventBus = provider.GetRequiredService<IEventBus>();
+            var config = provider.GetRequiredService<IConfiguration>();
+            var chatRepo = provider.GetRequiredService<IRepository<ChatHistory>>();
+            var userAwayRepo = provider.GetRequiredService<IRepository<UserAway>>();
+            var dailyReportRepo = provider.GetRequiredService<IRepository<DailyReport>>();
+            var appUsageRepo = provider.GetRequiredService<IRepository<AppUsage>>();
+            var chatService = provider.GetRequiredService<ChatService>();
+            return new AIModule(eventBus, config, chatRepo, userAwayRepo,
+                dailyReportRepo, appUsageRepo, chatService);
+        });
 
         // 桌宠模块（注入 AI 服务）
         services.AddSingleton<PetModule>(provider =>
@@ -430,6 +490,7 @@ public partial class App : System.Windows.Application
     {
         WriteShutdownFlag();
 
+        _aiModule?.ProactiveDialogueService?.Stop();
         _voiceModule?.Shutdown();
         _petModule?.Shutdown();
         _aiModule?.Shutdown();

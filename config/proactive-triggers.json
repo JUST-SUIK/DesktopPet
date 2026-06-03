@@ -1,0 +1,51 @@
+{
+  "ProactiveDialogue": {
+    "Enabled": true,
+    "PollIntervalSeconds": 30,
+    "Triggers": {
+      "WorkTooLong": {
+        "Enabled": true,
+        "ThresholdMinutes": 120,
+        "CooldownMinutes": 30,
+        "Priority": "High",
+        "GlitchChance": 0.1
+      },
+      "Entertainment": {
+        "Enabled": true,
+        "ThresholdMinutes": 30,
+        "CooldownMinutes": 15,
+        "Priority": "High",
+        "GlitchChance": 0.6
+      },
+      "LateNightWork": {
+        "Enabled": true,
+        "StartHour": 20,
+        "CooldownMinutes": 60,
+        "Priority": "Medium",
+        "GlitchChance": 0.4
+      },
+      "WindowSwitching": {
+        "Enabled": true,
+        "ThresholdCount": 8,
+        "WindowSeconds": 600,
+        "CooldownMinutes": 15,
+        "Priority": "Low",
+        "GlitchChance": 0.3
+      },
+      "ReturnFromAway": {
+        "Enabled": true,
+        "ThresholdMinutes": 10,
+        "CooldownMinutes": 30,
+        "Priority": "Low",
+        "GlitchChance": 0.5
+      },
+      "ConsecutiveDays": {
+        "Enabled": true,
+        "ThresholdDays": 5,
+        "CooldownHours": 24,
+        "Priority": "Low",
+        "GlitchChance": 0.0
+      }
+    }
+  }
+}

@@ -9,7 +9,7 @@ namespace DesktopPet.Modules.DesktopPet.Monitor.Monitors;
 /// <summary>
 /// 离开检测器
 /// </summary>
-public class AwayDetector : IDisposable
+public class AwayDetector : IAwayDetector, IDisposable
 {
     private readonly IEventBus _eventBus;
     private readonly Timer _timer;
@@ -48,6 +48,12 @@ public class AwayDetector : IDisposable
 
     private void CheckActivity(object? sender, ElapsedEventArgs e)
     {
+        // 重置 WasRecentlyAway（回来后超过 5 分钟）
+        if (WasRecentlyAway && (DateTime.Now - _lastReturnTime).TotalMinutes > 5)
+        {
+            WasRecentlyAway = false;
+        }
+
         var lastInput = GetLastInputTime();
         var idleTime = DateTime.Now - lastInput;
 
@@ -60,6 +66,8 @@ public class AwayDetector : IDisposable
         else if (idleTime < AwayThreshold && _isAway)
         {
             _isAway = false;
+            _lastReturnTime = DateTime.Now;
+            WasRecentlyAway = true;
             var awayDuration = DateTime.Now - _lastActivityTime;
             _eventBus.Publish(new UserReturnedEvent(awayDuration));
         }
@@ -82,6 +90,13 @@ public class AwayDetector : IDisposable
     }
 
     public bool IsAway => _isAway;
+
+    /// <summary>
+    /// 用户最近是否离开过（回来后 5 分钟内为 true）
+    /// </summary>
+    public bool WasRecentlyAway { get; private set; }
+
+    private DateTime _lastReturnTime = DateTime.MinValue;
 
     public void Dispose()
     {

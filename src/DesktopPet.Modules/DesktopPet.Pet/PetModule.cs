@@ -27,6 +27,7 @@ public class PetModule : IModule
     public ICharacterRenderer? Renderer { get; private set; }
     public PetViewModel? ViewModel { get; private set; }
     public GlitchService? GlitchService { get; private set; }
+    public PetWindow? PetWindow => _petWindow;
 
     public PetModule(IEventBus eventBus, IConfiguration config, IAIService? aiService = null)
     {

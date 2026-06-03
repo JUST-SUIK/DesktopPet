@@ -89,7 +89,11 @@ public class GlitchDialogueProvider
         {
             try
             {
-                return await GenerateWithAIAsync(type);
+                var result = await GenerateWithAIAsync(type);
+                // AI 返回错误字符串时降级到预设台词
+                if (!IsErrorResponse(result.Message))
+                    return result;
+                Console.WriteLine($"[Glitch] AI returned error, using preset: {result.Message}");
             }
             catch
             {
@@ -97,6 +101,11 @@ public class GlitchDialogueProvider
             }
         }
         return GetPreset(type);
+    }
+
+    private static bool IsErrorResponse(string message)
+    {
+        return message.StartsWith("网络错误") || message.StartsWith("发生错误");
     }
 
     public GlitchEventArgs GetPreset(GlitchTriggerType type)
