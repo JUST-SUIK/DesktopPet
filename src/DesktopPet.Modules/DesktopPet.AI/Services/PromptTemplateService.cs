@@ -28,7 +28,6 @@ public sealed class PromptTemplateService : IPromptTemplateService
     {
         // 1. 输出目录 config/（部署时）
         var outputDir = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "config", "prompt-templates.json");
-        Console.WriteLine($"[PromptTemplateService] Checking: {outputDir} exists={File.Exists(outputDir)}");
         if (File.Exists(outputDir)) return outputDir;
 
         // 2. 解决方案根目录 config/（开发时，向上查找最多 8 层）
@@ -38,7 +37,6 @@ public sealed class PromptTemplateService : IPromptTemplateService
             baseDir = Path.GetDirectoryName(baseDir)!;
             if (baseDir == null) break;
             var candidate = Path.Combine(baseDir, "config", "prompt-templates.json");
-            Console.WriteLine($"[PromptTemplateService] Checking: {candidate} exists={File.Exists(candidate)}");
             if (File.Exists(candidate)) return candidate;
         }
 
