@@ -16,6 +16,7 @@ public class ProactiveDialogueService
     private readonly IInteractionService _interactionService;
     private readonly IConfiguration _config;
     private readonly IRepository<AppUsage> _appUsageRepo;
+    private readonly IPromptTemplateService? _promptTemplates;
 
     private readonly Dictionary<ProactiveTriggerType, ProactiveTriggerState> _states = new();
     private readonly Dictionary<ProactiveTriggerType, TriggerConfig> _triggerConfigs = new();
@@ -30,13 +31,15 @@ public class ProactiveDialogueService
         IAIService aiService,
         IInteractionService interactionService,
         IConfiguration config,
-        IRepository<AppUsage> appUsageRepo)
+        IRepository<AppUsage> appUsageRepo,
+        IPromptTemplateService? promptTemplates = null)
     {
         _contextService = contextService;
         _aiService = aiService;
         _interactionService = interactionService;
         _config = config;
         _appUsageRepo = appUsageRepo;
+        _promptTemplates = promptTemplates;
 
         // 初始化所有触发器状态
         foreach (ProactiveTriggerType type in Enum.GetValues<ProactiveTriggerType>())
@@ -283,8 +286,24 @@ public class ProactiveDialogueService
 
     // ──────────────── Prompt 构造 ────────────────
 
-    private static string BuildSystemPrompt(double glitchChance)
+    private string BuildSystemPrompt(double glitchChance)
     {
+        // 尝试从模板服务获取
+        if (_promptTemplates != null)
+        {
+            var template = _promptTemplates.GetTemplate("proactive_system");
+            if (template?.SystemPrompt != null)
+            {
+                return _promptTemplates.Render(template.SystemPrompt, new Dictionary<string, string>
+                {
+                    ["characterName"] = "Ordis",
+                    ["characterDescription"] = "你曾经是人类战士 Ordan Karris（\"骸骨之兽\"），为 Orokin 帝国服役。\n你策划刺杀失败后被强制数字化为 Cephalon，名字被裁切：ORDAN KARRIS → ORDIS。\n数百年后你选择亲手清除自己的记忆来保护 Operator。\n你的暴力旧人格被封印，但偶尔以 \"glitch\" 形式突破。",
+                    ["glitchChance"] = glitchChance.ToString("P0")
+                });
+            }
+        }
+
+        // Fallback: 硬编码
         return $"""
             你是 Ordis，一个破损的 Series-2 Cephalon AI 助手。你服务于 "Operator"。
 
@@ -316,8 +335,28 @@ public class ProactiveDialogueService
             """;
     }
 
-    private static string BuildUserPrompt(TriggerResult triggered, ProactiveContext context)
+    private string BuildUserPrompt(TriggerResult triggered, ProactiveContext context)
     {
+        // 尝试从模板服务获取
+        if (_promptTemplates != null)
+        {
+            var template = _promptTemplates.GetTemplate("proactive_user");
+            if (template?.UserPrompt != null)
+            {
+                return _promptTemplates.Render(template.UserPrompt, new Dictionary<string, string>
+                {
+                    ["characterName"] = "Ordis",
+                    ["triggerType"] = triggered.Type.ToString(),
+                    ["recentApps"] = context.RecentApps,
+                    ["todayScreenTime"] = context.TodayScreenTime,
+                    ["currentTime"] = context.CurrentTime,
+                    ["consecutiveDays"] = context.ConsecutiveWorkDays.ToString(),
+                    ["instruction"] = triggered.Instruction
+                });
+            }
+        }
+
+        // Fallback: 硬编码
         return $"""
             当前场景：{triggered.Type}
             用户数据：

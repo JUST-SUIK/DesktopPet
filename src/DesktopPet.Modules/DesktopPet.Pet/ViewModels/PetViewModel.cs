@@ -73,6 +73,7 @@ public class PetViewModel : INotifyPropertyChanged
     public Action? RequestOpenChat { get; set; }
     public Action? RequestOpenReport { get; set; }
     public Action? RequestOpenAchievement { get; set; }
+    public Action? RequestOpenPromptDebug { get; set; }
 
     public Func<Task>? ToggleVoiceInput { get; set; }
 

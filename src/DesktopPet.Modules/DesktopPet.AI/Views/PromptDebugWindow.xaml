@@ -1,0 +1,67 @@
+<Window x:Class="DesktopPet.Modules.DesktopPet.AI.Views.PromptDebugWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Prompt 调试器" Height="600" Width="700"
+        WindowStartupLocation="CenterScreen">
+    <Grid Margin="15">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+
+        <!-- Row 0: Template selector -->
+        <DockPanel Grid.Row="0" Margin="0,0,0,10">
+            <TextBlock Text="模板：" VerticalAlignment="Center" Margin="0,0,8,0"/>
+            <ComboBox x:Name="TemplateComboBox"
+                      SelectionChanged="TemplateComboBox_SelectionChanged"
+                      FontSize="14"/>
+        </DockPanel>
+
+        <!-- Row 1: Description -->
+        <TextBlock x:Name="DescriptionText"
+                   Grid.Row="1"
+                   Foreground="Gray"
+                   Margin="0,0,0,8"
+                   TextWrapping="Wrap"/>
+
+        <!-- Row 2: System Prompt -->
+        <DockPanel Grid.Row="2" Margin="0,0,0,8">
+            <TextBlock Text="System Prompt" FontWeight="Bold" DockPanel.Dock="Top" Margin="0,0,0,4"/>
+            <TextBox x:Name="SystemPromptBox"
+                     IsReadOnly="True"
+                     VerticalScrollBarVisibility="Auto"
+                     TextWrapping="Wrap"
+                     FontFamily="Consolas"
+                     FontSize="12"/>
+        </DockPanel>
+
+        <!-- Row 3: User Prompt -->
+        <DockPanel Grid.Row="3" Margin="0,0,0,8">
+            <TextBlock Text="User Prompt" FontWeight="Bold" DockPanel.Dock="Top" Margin="0,0,0,4"/>
+            <TextBox x:Name="UserPromptBox"
+                     IsReadOnly="True"
+                     VerticalScrollBarVisibility="Auto"
+                     TextWrapping="Wrap"
+                     FontFamily="Consolas"
+                     FontSize="12"/>
+        </DockPanel>
+
+        <!-- Row 4: Variables info -->
+        <TextBlock x:Name="VariablesText"
+                   Grid.Row="4"
+                   Foreground="DarkSlateGray"
+                   Margin="0,0,0,10"
+                   TextWrapping="Wrap"
+                   FontSize="11"/>
+
+        <!-- Row 5: Buttons -->
+        <StackPanel Grid.Row="5" Orientation="Horizontal" HorizontalAlignment="Right">
+            <Button Content="刷新" Click="Refresh_Click" Padding="15,6" Margin="0,0,10,0"/>
+            <Button Content="复制到剪贴板" Click="Copy_Click" Padding="15,6"/>
+        </StackPanel>
+    </Grid>
+</Window>

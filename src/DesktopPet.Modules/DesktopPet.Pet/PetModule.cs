@@ -28,6 +28,7 @@ public class PetModule : IModule
     public PetViewModel? ViewModel { get; private set; }
     public GlitchService? GlitchService { get; private set; }
     public PetWindow? PetWindow => _petWindow;
+    public IPromptTemplateService? PromptTemplateService { get; set; }
 
     public PetModule(IEventBus eventBus, IConfiguration config, IAIService? aiService = null)
     {
@@ -61,6 +62,7 @@ public class PetModule : IModule
         SubscribeMonitorEvents();
 
         _petWindow = new PetWindow(ViewModel, Renderer);
+        _petWindow.PromptTemplateService = PromptTemplateService;
         _petWindow.Show();
     }
 

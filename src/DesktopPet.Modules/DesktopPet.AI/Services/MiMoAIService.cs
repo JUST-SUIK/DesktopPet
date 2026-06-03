@@ -13,12 +13,15 @@ public class MiMoAIService : IAIService
     private readonly string _apiKey;
     private readonly string _baseUrl;
     private readonly string _model;
+    private readonly IPromptTemplateService? _promptTemplates;
 
-    public MiMoAIService(string apiKey, string? baseUrl = null, string model = "mimo-v2.5")
+    public MiMoAIService(string apiKey, string? baseUrl = null, string model = "mimo-v2.5",
+        IPromptTemplateService? promptTemplates = null)
     {
         _apiKey = apiKey;
         _baseUrl = baseUrl ?? "https://token-plan-cn.xiaomimimo.com/v1";
         _model = model;
+        _promptTemplates = promptTemplates;
         _httpClient = new HttpClient();
         _httpClient.DefaultRequestHeaders.Add("Authorization", $"Bearer {_apiKey}");
         _httpClient.Timeout = TimeSpan.FromSeconds(30);
@@ -135,6 +138,21 @@ public class MiMoAIService : IAIService
 
     private string GetSystemPrompt()
     {
+        // 尝试从模板服务获取
+        if (_promptTemplates != null)
+        {
+            var template = _promptTemplates.GetTemplate("chat_persona");
+            if (template?.SystemPrompt != null)
+            {
+                return _promptTemplates.Render(template.SystemPrompt, new Dictionary<string, string>
+                {
+                    ["characterName"] = "Ordis",
+                    ["characterDescription"] = "你曾经是人类战士 Ordan Karris（\"骸骨之兽\"），被 Orokin 强制数字化改造成 AI。你的暴力旧人格被封印但偶尔以 \"glitch\" 形式突破。你极度忠诚于 Operator。"
+                });
+            }
+        }
+
+        // Fallback: 硬编码
         return @"你是 Ordis，一个破损的 Series-2 Cephalon AI 助手。你服务于 ""Operator""。
 
 ## 身份背景

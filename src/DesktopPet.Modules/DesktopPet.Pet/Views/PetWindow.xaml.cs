@@ -6,6 +6,7 @@ using System.Windows.Media.Animation;
 using System.Windows.Threading;
 using DesktopPet.Modules.DesktopPet.Pet.Services;
 using DesktopPet.Modules.DesktopPet.Pet.ViewModels;
+using DesktopPet.Shared.Interfaces;
 
 namespace DesktopPet.Modules.DesktopPet.Pet.Views;
 
@@ -18,6 +19,11 @@ public partial class PetWindow : Window
     private Point _dragStartPoint;
     private readonly DispatcherTimer _hideBubbleTimer;
     private bool _isVoiceActive;
+
+    /// <summary>
+    /// Prompt 模板服务引用，由 PetModule 在初始化后注入。
+    /// </summary>
+    public IPromptTemplateService? PromptTemplateService { get; set; }
 
     public PetWindow(PetViewModel viewModel, ICharacterRenderer renderer)
     {
@@ -155,6 +161,7 @@ public partial class PetWindow : Window
             menuItem.Click += (s, e) =>
             {
                 _viewModel.SwitchCharacter(character.Id);
+                PromptTemplateService?.SetActiveCharacter(character.Id);
                 UpdateCharacterMenu();
             };
 
@@ -240,6 +247,11 @@ public partial class PetWindow : Window
     private void OpenAchievement_Click(object sender, RoutedEventArgs e)
     {
         _viewModel.RequestOpenAchievement?.Invoke();
+    }
+
+    private void OpenPromptDebug_Click(object sender, RoutedEventArgs e)
+    {
+        _viewModel.RequestOpenPromptDebug?.Invoke();
     }
 
     private async void VoiceButton_Click(object sender, RoutedEventArgs e)

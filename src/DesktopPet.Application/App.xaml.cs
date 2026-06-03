@@ -123,13 +123,16 @@ public partial class App : System.Windows.Application
 
         // 初始化 AI 模块
         _aiModule = _serviceProvider.GetRequiredService<AIModule>();
+        var promptTemplateService = _serviceProvider.GetService<PromptTemplateService>();
+        _aiModule.PromptTemplateService = promptTemplateService;
         _aiModule.Initialize();
         AiModule = _aiModule;
         log.LogInformation("AIModule 初始化完成");
         Console.WriteLine("[DEBUG] ✓ AIModule initialized");
 
-        // 初始化桌宠模块（传入 AI 服务）
+        // 初始化桌宠模块（传入 AI 服务 + Prompt 模板服务）
         _petModule = _serviceProvider.GetRequiredService<PetModule>();
+        _petModule.PromptTemplateService = promptTemplateService;
         _petModule.Initialize();
 
         // 点击打断 TTS
@@ -177,6 +180,7 @@ public partial class App : System.Windows.Application
             _petModule.ViewModel.RequestOpenChat = () => _aiModule?.ShowChatWindow();
             _petModule.ViewModel.RequestOpenReport = () => _aiModule?.ShowDailyReportWindow();
             _petModule.ViewModel.RequestOpenAchievement = () => _achievementModule?.ShowWindow();
+            _petModule.ViewModel.RequestOpenPromptDebug = () => _aiModule?.ShowPromptDebugWindow();
             _petModule.ViewModel.ToggleVoiceInput = async () =>
             {
                 if (_voiceModule?.VoiceInteraction == null)
@@ -243,7 +247,8 @@ public partial class App : System.Windows.Application
                 _aiModule.AIService!,
                 _petModule!.InteractionService!,
                 config,
-                _aiModule.AppUsageRepo);
+                _aiModule.AppUsageRepo,
+                promptTemplateService);
 
             // 订阅应用切换事件 + 离开返回事件
             var eventBus = _serviceProvider.GetRequiredService<IEventBus>();
@@ -405,6 +410,11 @@ public partial class App : System.Windows.Application
         services.AddSingleton<IRepository<ChatHistory>, Repository<ChatHistory>>();
         services.AddSingleton<IRepository<Achievement>, Repository<Achievement>>();
 
+        // Prompt 模板服务
+        services.AddSingleton<PromptTemplateService>();
+        services.AddSingleton<IPromptTemplateService>(provider =>
+            provider.GetRequiredService<PromptTemplateService>());
+
         // AI 服务
         services.AddSingleton<IAIService>(provider =>
         {
@@ -412,7 +422,8 @@ public partial class App : System.Windows.Application
             var apiKey = config.Get<string>("AI.ApiKey", "");
             var baseUrl = config.Get<string>("AI.BaseUrl");
             var model = config.Get<string>("AI.Model", "mimo-v2.5");
-            return new MiMoAIService(apiKey, baseUrl, model);
+            var promptTemplates = provider.GetService<PromptTemplateService>();
+            return new MiMoAIService(apiKey, baseUrl, model, promptTemplates);
         });
         services.AddSingleton<ChatService>(provider =>
         {
@@ -482,7 +493,8 @@ public partial class App : System.Windows.Application
         services.AddSingleton<GlitchDialogueProvider>(provider =>
         {
             var aiService = provider.GetService<IAIService>();
-            return new GlitchDialogueProvider(aiService);
+            var promptTemplates = provider.GetService<PromptTemplateService>();
+            return new GlitchDialogueProvider(aiService, promptTemplates);
         });
     }
 

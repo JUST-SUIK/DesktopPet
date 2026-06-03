@@ -20,6 +20,7 @@ public class AIModule : IModule
 
     private ChatWindow? _chatWindow;
     private DailyReportWindow? _reportWindow;
+    private PromptDebugWindow? _promptDebugWindow;
 
     public string Name => "AI";
     public string Description => "AI 智能模块";
@@ -33,6 +34,7 @@ public class AIModule : IModule
     public ProactiveDialogueService? ProactiveDialogueService { get; set; }
     public ContextRetrievalService? ContextRetrievalService { get; set; }
     public IRepository<AppUsage> AppUsageRepo => _appUsageRepo;
+    public PromptTemplateService? PromptTemplateService { get; set; }
 
     public AIModule(
         IEventBus eventBus,
@@ -58,10 +60,10 @@ public class AIModule : IModule
         var baseUrl = _config.Get<string>("AI.BaseUrl");
         var model = _config.Get<string>("AI.Model", "mimo-v2.5");
 
-        AIService = new MiMoAIService(apiKey, baseUrl, model);
+        AIService = new MiMoAIService(apiKey, baseUrl, model, PromptTemplateService);
 
         var manicTime = new ManicTimeReportReader();
-        DailyReportService = new DailyReportService(manicTime, _userAwayRepo, _dailyReportRepo, AIService);
+        DailyReportService = new DailyReportService(manicTime, _userAwayRepo, _dailyReportRepo, AIService, PromptTemplateService);
 
         ReminderService = new ReminderService(_eventBus);
         var reminderConfig = _config.Get<ReminderConfig>("Reminder");
@@ -78,6 +80,7 @@ public class AIModule : IModule
         ReminderService?.Stop();
         _chatWindow?.Close();
         _reportWindow?.Close();
+        _promptDebugWindow?.Close();
     }
 
     public void ShowChatWindow()
@@ -100,6 +103,17 @@ public class AIModule : IModule
         }
         _reportWindow?.Show();
         _reportWindow?.Activate();
+    }
+
+    public void ShowPromptDebugWindow()
+    {
+        if (_promptDebugWindow == null && PromptTemplateService != null)
+        {
+            _promptDebugWindow = new PromptDebugWindow(PromptTemplateService);
+            _promptDebugWindow.Closed += (s, e) => _promptDebugWindow = null;
+        }
+        _promptDebugWindow?.Show();
+        _promptDebugWindow?.Activate();
     }
 
     private void SubscribeMonitorEvents()

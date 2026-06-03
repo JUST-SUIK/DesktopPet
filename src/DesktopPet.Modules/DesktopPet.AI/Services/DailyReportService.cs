@@ -14,17 +14,20 @@ public class DailyReportService
     private readonly IRepository<UserAway> _userAwayRepo;
     private readonly IRepository<DailyReport> _dailyReportRepo;
     private readonly IAIService _aiService;
+    private readonly IPromptTemplateService? _promptTemplates;
 
     public DailyReportService(
         ManicTimeReportReader manicTime,
         IRepository<UserAway> userAwayRepo,
         IRepository<DailyReport> dailyReportRepo,
-        IAIService aiService)
+        IAIService aiService,
+        IPromptTemplateService? promptTemplates = null)
     {
         _manicTime = manicTime;
         _userAwayRepo = userAwayRepo;
         _dailyReportRepo = dailyReportRepo;
         _aiService = aiService;
+        _promptTemplates = promptTemplates;
     }
 
     public async Task<DailyReport> GenerateTodayReportAsync()
@@ -53,7 +56,7 @@ public class DailyReportService
             date, totalScreenTime, workTime, entertainmentTime,
             topApps, new List<WebsiteVisitInfo>());
 
-        var promptBuilder = new DailyReportPromptBuilder();
+        var promptBuilder = new DailyReportPromptBuilder(_promptTemplates);
         var aiSummary = await _aiService.ChatWithPromptAsync(
             promptBuilder.BuildSystemPrompt(),
             promptBuilder.BuildUserPrompt(reportData));

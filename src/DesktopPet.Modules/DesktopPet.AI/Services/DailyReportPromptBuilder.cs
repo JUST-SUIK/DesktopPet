@@ -7,6 +7,13 @@ namespace DesktopPet.Modules.DesktopPet.AI.Services;
 /// </summary>
 public class DailyReportPromptBuilder
 {
+    private readonly IPromptTemplateService? _promptTemplates;
+
+    public DailyReportPromptBuilder(IPromptTemplateService? promptTemplates = null)
+    {
+        _promptTemplates = promptTemplates;
+    }
+
     /// <summary>
     /// 构造 System Prompt（Ordis 人格 + 日报风格指令）
     /// </summary>
@@ -14,6 +21,22 @@ public class DailyReportPromptBuilder
     {
         const double glitchChance = 0.1; // 日报场景 10% glitch 概率
 
+        // 尝试从模板服务获取
+        if (_promptTemplates != null)
+        {
+            var template = _promptTemplates.GetTemplate("daily_report_system");
+            if (template?.SystemPrompt != null)
+            {
+                return _promptTemplates.Render(template.SystemPrompt, new Dictionary<string, string>
+                {
+                    ["characterName"] = "Ordis",
+                    ["characterDescription"] = "你曾经是人类战士 Ordan Karris（\"骸骨之兽\"），被 Orokin 强制数字化为 Cephalon。\n你的暴力旧人格被封印但偶尔以 \"glitch\" 形式突破。\n你极度忠诚于 Operator，甚至愿意自我清除记忆来保护他们。",
+                    ["glitchChance"] = glitchChance.ToString("P0")
+                });
+            }
+        }
+
+        // Fallback: 硬编码
         return $"""
             你是 Ordis，一个破损的 Series-2 Cephalon AI 助手。你服务于 "Operator"。
 
@@ -48,6 +71,25 @@ public class DailyReportPromptBuilder
                 $"{a.AppName} {a.Duration.TotalMinutes:F0}min"))
             : "无数据";
 
+        // 尝试从模板服务获取
+        if (_promptTemplates != null)
+        {
+            var template = _promptTemplates.GetTemplate("daily_report_user");
+            if (template?.UserPrompt != null)
+            {
+                return _promptTemplates.Render(template.UserPrompt, new Dictionary<string, string>
+                {
+                    ["characterName"] = "Ordis",
+                    ["screenTime"] = data.TotalScreenTime.TotalHours.ToString("F1"),
+                    ["workTime"] = data.WorkTime.TotalHours.ToString("F1"),
+                    ["entertainmentTime"] = data.EntertainmentTime.TotalHours.ToString("F1"),
+                    ["topApps"] = topAppsStr,
+                    ["currentTime"] = DateTime.Now.ToString("HH:mm")
+                });
+            }
+        }
+
+        // Fallback: 硬编码
         return $"""
             Operator 今日数据：
             - 屏幕时间：{data.TotalScreenTime.TotalHours:F1} 小时

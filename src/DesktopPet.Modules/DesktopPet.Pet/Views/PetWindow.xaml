@@ -26,6 +26,7 @@
             <MenuItem Header="AI 对话" Click="OpenChat_Click"/>
             <MenuItem Header="今日报告" Click="OpenReport_Click"/>
             <MenuItem Header="成就" Click="OpenAchievement_Click"/>
+            <MenuItem Header="查看 Prompt" Click="OpenPromptDebug_Click"/>
             <Separator/>
             <MenuItem Header="退出" Click="Exit_Click"/>
         </ContextMenu>

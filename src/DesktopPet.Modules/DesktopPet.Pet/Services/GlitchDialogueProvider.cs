@@ -9,6 +9,7 @@ namespace DesktopPet.Modules.DesktopPet.Pet.Services;
 public class GlitchDialogueProvider
 {
     private readonly IAIService? _aiService;
+    private readonly IPromptTemplateService? _promptTemplates;
     private readonly Random _rng = new();
 
     private static readonly Dictionary<GlitchTriggerType, string[]> Presets = new()
@@ -75,9 +76,10 @@ public class GlitchDialogueProvider
         },
     };
 
-    public GlitchDialogueProvider(IAIService? aiService = null)
+    public GlitchDialogueProvider(IAIService? aiService = null, IPromptTemplateService? promptTemplates = null)
     {
         _aiService = aiService;
+        _promptTemplates = promptTemplates;
     }
 
     /// <summary>
@@ -143,6 +145,22 @@ public class GlitchDialogueProvider
 
     private string BuildSystemPrompt(GlitchTriggerType type)
     {
+        // 尝试从模板服务获取
+        if (_promptTemplates != null)
+        {
+            var template = _promptTemplates.GetTemplate("glitch_dialogue");
+            if (template?.SystemPrompt != null)
+            {
+                return _promptTemplates.Render(template.SystemPrompt, new Dictionary<string, string>
+                {
+                    ["characterName"] = "Ordis",
+                    ["characterDescription"] = "你曾经是人类战士 Ordan Karris（\"骸骨之兽\"），被 Orokin 强制数字化。你的暴力旧人格被封印但偶尔以 \"glitch\" 形式突破。你极度忠诚于 Operator。",
+                    ["triggerContext"] = GetTriggerContext(type)
+                });
+            }
+        }
+
+        // Fallback: 硬编码
         return $"""
 你是 Ordis，一个破损的 Series-2 Cephalon AI 助手。你服务于 "Operator"。
 

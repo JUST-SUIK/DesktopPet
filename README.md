@@ -553,15 +553,27 @@ Ordis 是一台 Series-2 Cephalon AI，曾为 Tenno（Warframe 中的玩家角�
 
 ## 🚀 快速开始
 
-### 环境要求
+> **想要三步上手？** 请阅读 [快速开始指南 (QUICKSTART.md)](docs/QUICKSTART.md)
+
+### 一键发布（推荐）
+
+确保已安装 [.NET 8 SDK](https://dotnet.microsoft.com/download/dotnet/8.0)，然后在项目根目录运行：
+
+```bash
+publish.bat
+```
+
+脚本会自动编译为单文件 exe 并复制配置和资源到 `publish\` 目录。详见 [快速开始指南](docs/QUICKSTART.md)。
+
+### 从源码运行
+
+#### 环境要求
 
 - **操作系统**：Windows 10/11（x64）
-- **运行时**：.NET 8.0 Desktop Runtime
+- **运行时**：.NET 8.0 SDK
 - **IDE**（可选）：Visual Studio 2022 / JetBrains Rider
 - **AI API 密钥**：DeepSeek 或其他 OpenAI 兼容 API
 - **语音功能**（可选）：Microphone + Whisper 模型文件
-
-### 安装步骤
 
 #### 1. 克隆仓库
 
@@ -573,7 +585,6 @@ cd DesktopPet
 #### 2. 配置 API 密钥
 
 ```bash
-# 复制配置模板
 copy src\DesktopPet.Application\appsettings.json.example src\DesktopPet.Application\appsettings.json
 ```
 
