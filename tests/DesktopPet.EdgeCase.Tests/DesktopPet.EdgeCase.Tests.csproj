@@ -12,10 +12,12 @@
         <PackageReference Include="xunit" Version="2.6.2" />
         <PackageReference Include="xunit.runner.visualstudio" Version="2.5.4" />
         <PackageReference Include="Moq" Version="4.20.69" />
+        <PackageReference Include="FluentAssertions" Version="6.12.0" />
     </ItemGroup>
     <ItemGroup>
         <ProjectReference Include="..\..\src\DesktopPet.Core\DesktopPet.Core.csproj" />
         <ProjectReference Include="..\..\src\DesktopPet.Shared\DesktopPet.Shared.csproj" />
+        <ProjectReference Include="..\..\src\DesktopPet.Modules\DesktopPet.AI\DesktopPet.AI.csproj" />
         <ProjectReference Include="..\..\src\DesktopPet.Modules\DesktopPet.Achievement\DesktopPet.Achievement.csproj" />
         <ProjectReference Include="..\..\src\DesktopPet.Modules\DesktopPet.Voice\DesktopPet.Voice.csproj" />
     </ItemGroup>

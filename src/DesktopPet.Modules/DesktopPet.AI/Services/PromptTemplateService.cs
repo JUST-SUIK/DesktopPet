@@ -26,6 +26,7 @@ public sealed class PromptTemplateService : IPromptTemplateService
     /// </summary>
     public PromptTemplate? GetTemplate(string templateId)
     {
+        if (string.IsNullOrEmpty(templateId)) return null;
         return _templateConfig.Templates.TryGetValue(templateId, out var template) ? template : null;
     }
 
