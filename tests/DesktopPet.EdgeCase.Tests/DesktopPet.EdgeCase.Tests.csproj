@@ -20,5 +20,6 @@
         <ProjectReference Include="..\..\src\DesktopPet.Modules\DesktopPet.AI\DesktopPet.AI.csproj" />
         <ProjectReference Include="..\..\src\DesktopPet.Modules\DesktopPet.Achievement\DesktopPet.Achievement.csproj" />
         <ProjectReference Include="..\..\src\DesktopPet.Modules\DesktopPet.Voice\DesktopPet.Voice.csproj" />
+        <ProjectReference Include="..\..\src\DesktopPet.Modules\DesktopPet.Pet\DesktopPet.Pet.csproj" />
     </ItemGroup>
 </Project>
