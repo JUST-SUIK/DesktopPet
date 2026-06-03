@@ -1,0 +1,42 @@
+{
+  "DailyRoutine": {
+    "Enabled": true,
+    "CheckIntervalSeconds": 60,
+    "Schedule": [
+      {
+        "Id": "morning_greeting",
+        "Time": "09:00",
+        "Action": "greeting",
+        "Enabled": true,
+        "Instruction": "早安问候，询问昨晚睡得怎样"
+      },
+      {
+        "Id": "morning_report",
+        "Time": "09:05",
+        "Action": "daily_report",
+        "Enabled": true
+      },
+      {
+        "Id": "lunch_reminder",
+        "Time": "12:00",
+        "Action": "reminder",
+        "Enabled": true,
+        "Instruction": "提醒吃午饭"
+      },
+      {
+        "Id": "evening_check",
+        "Time": "20:00",
+        "Action": "proactive_chat",
+        "Enabled": true,
+        "Instruction": "如果还在工作，关心提醒下班休息"
+      },
+      {
+        "Id": "goodnight",
+        "Time": "23:00",
+        "Action": "goodnight",
+        "Enabled": true,
+        "Instruction": "晚安提醒"
+      }
+    ]
+  }
+}

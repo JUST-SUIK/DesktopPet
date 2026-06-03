@@ -18,8 +18,10 @@ using DesktopPet.Modules.DesktopPet.Achievement;
 using DesktopPet.Modules.DesktopPet.Achievement.Services;
 using DesktopPet.Modules.DesktopPet.Pet.Models;
 using DesktopPet.Modules.DesktopPet.Pet.Services;
+using DesktopPet.Shared.Enums;
 using DesktopPet.Shared.Interfaces;
 using DesktopPet.Shared.Models;
+using System.Windows.Threading;
 using AchievementEntity = DesktopPet.Shared.Models.Achievement;
 
 namespace DesktopPet.App;
@@ -35,6 +37,7 @@ public partial class App : System.Windows.Application
     private AIModule? _aiModule;
     private VoiceModule? _voiceModule;
     private AchievementModule? _achievementModule;
+    private DispatcherTimer? _stateTimer;
 
     /// <summary>
     /// 全局静态引用，供其他模块打开 AI 窗口
@@ -263,6 +266,43 @@ public partial class App : System.Windows.Application
                 log.LogInformation("ProactiveDialogueService 已启动");
                 Console.WriteLine("[DEBUG] ✓ ProactiveDialogueService started");
             }
+        }
+
+        // ──────── 宠物状态机 ────────
+        var stateMachine = new PetStateMachine();
+        stateMachine.StateChanged += (_, args) =>
+        {
+            var emotion = args.NewState switch
+            {
+                PetState.Sleeping => EmotionType.Sleeping,
+                PetState.Idle => EmotionType.Idle,
+                PetState.Working => EmotionType.Thinking,
+                PetState.Entertaining => EmotionType.Happy,
+                PetState.Away => EmotionType.Sleeping,
+                _ => EmotionType.Idle
+            };
+            _petModule?.EmotionService?.SetEmotion(emotion);
+        };
+        var eventBusSm = _serviceProvider.GetRequiredService<IEventBus>();
+        eventBusSm.Subscribe<AppChangedEvent>(e => stateMachine.OnAppChanged(e.AppName));
+        eventBusSm.Subscribe<UserLeftEvent>(_ => stateMachine.OnUserLeft());
+        eventBusSm.Subscribe<UserReturnedEvent>(_ => stateMachine.OnUserReturned());
+        _stateTimer = new DispatcherTimer { Interval = TimeSpan.FromMinutes(1) };
+        _stateTimer.Tick += (_, _) => stateMachine.CheckTimeBasedState();
+        _stateTimer.Start();
+        Console.WriteLine("[DEBUG] ✓ PetStateMachine started");
+
+        // ──────── 日常作息引擎 ────────
+        var routineEngine = new DailyRoutineEngine(
+            _aiModule!.AIService!,
+            _petModule!.InteractionService!,
+            _aiModule.DailyReportService!,
+            config,
+            promptTemplateService);
+        if (config.Get("DailyRoutine.Enabled", true))
+        {
+            routineEngine.Start();
+            Console.WriteLine("[DEBUG] ✓ DailyRoutineEngine started");
         }
 
         // 接线提醒 → 气泡 + 语音 + 情绪
@@ -502,6 +542,7 @@ public partial class App : System.Windows.Application
     {
         WriteShutdownFlag();
 
+        _stateTimer?.Stop();
         _aiModule?.ProactiveDialogueService?.Stop();
         _voiceModule?.Shutdown();
         _petModule?.Shutdown();
