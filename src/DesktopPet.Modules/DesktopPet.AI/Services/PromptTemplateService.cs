@@ -17,8 +17,33 @@ public sealed class PromptTemplateService : IPromptTemplateService
 
     public PromptTemplateService(IConfiguration config)
     {
-        _templatePath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "config", "prompt-templates.json");
+        _templatePath = FindTemplateFile();
         LoadTemplates();
+    }
+
+    /// <summary>
+    /// 查找模板文件，按优先级搜索多个位置。
+    /// </summary>
+    private static string FindTemplateFile()
+    {
+        // 1. 输出目录 config/（部署时）
+        var outputDir = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "config", "prompt-templates.json");
+        Console.WriteLine($"[PromptTemplateService] Checking: {outputDir} exists={File.Exists(outputDir)}");
+        if (File.Exists(outputDir)) return outputDir;
+
+        // 2. 解决方案根目录 config/（开发时，向上查找最多 8 层）
+        var baseDir = AppDomain.CurrentDomain.BaseDirectory;
+        for (int i = 0; i < 8; i++)
+        {
+            baseDir = Path.GetDirectoryName(baseDir)!;
+            if (baseDir == null) break;
+            var candidate = Path.Combine(baseDir, "config", "prompt-templates.json");
+            Console.WriteLine($"[PromptTemplateService] Checking: {candidate} exists={File.Exists(candidate)}");
+            if (File.Exists(candidate)) return candidate;
+        }
+
+        // 3. 回退到输出目录（即使不存在，后续 LoadTemplates 会处理）
+        return outputDir;
     }
 
     /// <summary>
